@@ -795,9 +795,11 @@ Create a text-to-text chat function using OpenAI API.
 ### Example
 
 ```pycon
->>> chat = create_openai_chat("gpt-4")
+>>> chat = create_openai_chat("gpt-4o-mini")
 >>> response = chat("What is 2+2?")
 ```
+
+(Skipped: the call is billable and needs `OPENAI_API_KEY`.)
 
 ### aw.create_preparation_agent(target='generic', validator=None, llm=None, max_retries=3)
 

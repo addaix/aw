@@ -1,4 +1,4 @@
-> built 2026-11-24 05:58 UTC from 3173f8e (main) · aw 0.1.13. Details: build_info.json
+> built 2026-11-30 22:24 UTC from 50cf785 (main) · aw 0.1.14. Details: build_info.json
 
 # index.html.md
 
@@ -1742,9 +1742,11 @@ Create a text-to-text chat function using OpenAI API.
 ### Example
 
 ```pycon
->>> chat = create_openai_chat("gpt-4")
+>>> chat = create_openai_chat("gpt-4o-mini")
 >>> response = chat("What is 2+2?")
 ```
+
+(Skipped: the call is billable and needs `OPENAI_API_KEY`.)
 
 ### aw.create_preparation_agent(target='generic', validator=None, llm=None, max_retries=3)
 
@@ -3733,9 +3735,11 @@ Create a text-to-text chat function using OpenAI API.
 ### Example
 
 ```pycon
->>> chat = create_openai_chat("gpt-4")
+>>> chat = create_openai_chat("gpt-4o-mini")
 >>> response = chat("What is 2+2?")
 ```
+
+(Skipped: the call is billable and needs `OPENAI_API_KEY`.)
 
 ### aw.util.default_llm_factory(model='gpt-4')
 
@@ -3989,20 +3993,20 @@ Create a validator from a schema (Pydantic, JSON Schema, etc.).
 
 # About this build
 
-This documentation was built on **2026-11-24 05:58 UTC** from commit <a href="https://github.com/addaix/aw/commit/3173f8e26d7dc67bb0a2300c3fa7368e6cc0147e"><code>3173f8e</code></a> on branch <code>main</code>, for **aw 0.1.13** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-11-30 22:24 UTC** from commit <a href="https://github.com/addaix/aw/commit/50cf785e603eebb6d589f05f57498cb05c748bae"><code>50cf785</code></a> on branch <code>main</code>, for **aw 0.1.14** (from <code>pyproject.toml</code>).
 
 #### WARNING
 The documentation and the package may be misaligned:
 
-- The documented version (0.1.13) is ahead of the latest release on PyPI (0.1.12): these docs describe unreleased code.
+- The documented version (0.1.14) is ahead of the latest release on PyPI (0.1.13): these docs describe unreleased code.
 
 ## Source
 
 |                     |                                                                                                                                                  |
 |---------------------|--------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/addaix/aw/commit/3173f8e26d7dc67bb0a2300c3fa7368e6cc0147e"><code>3173f8e26d7dc67bb0a2300c3fa7368e6cc0147e</code></a> |
+| Commit              | <a href="https://github.com/addaix/aw/commit/50cf785e603eebb6d589f05f57498cb05c748bae"><code>50cf785e603eebb6d589f05f57498cb05c748bae</code></a> |
 | Branch              | <code>main</code>                                                                                                                                |
-| Tags at this commit | <code>0.1.13</code>                                                                                                                              |
+| Tags at this commit | <code>0.1.14</code>                                                                                                                              |
 | Working tree        | clean                                                                                                                                            |
 | Remote              | <code>https://github.com/addaix/aw</code>                                                                                                        |
 
@@ -4011,9 +4015,9 @@ The documentation and the package may be misaligned:
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>addaix/aw</code>                                                                     |
-| Run          | <a href="https://github.com/addaix/aw/actions/runs/45336721665">45336721665</a>            |
+| Run          | <a href="https://github.com/addaix/aw/actions/runs/46526319107">46526319107</a>            |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>5c7e4a375649767d1c908da09ff88fdce758ceff</code> (in the history of the built commit) |
+| Event commit | <code>b11690adcb20d66501e68d522349f389c20d277a</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -4038,13 +4042,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/aw/0.1.12/">0.1.12</a>, older than the documented version (0.1.13).
+Latest release: <a href="https://pypi.org/project/aw/0.1.13/">0.1.13</a>, older than the documented version (0.1.14).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/aw && cd aw
-git checkout 3173f8e26d7dc67bb0a2300c3fa7368e6cc0147e
+git checkout 50cf785e603eebb6d589f05f57498cb05c748bae
 pip install "epythet==0.2.25"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

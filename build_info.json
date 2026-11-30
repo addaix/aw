@@ -1,34 +1,34 @@
 {
   "schema_version": 1,
-  "built_at": "2026-11-24T05:58:15Z",
+  "built_at": "2026-11-30T22:24:06Z",
   "package": {
     "name": "aw",
-    "version": "0.1.13",
+    "version": "0.1.14",
     "display_name": "aw",
     "source": "pyproject.toml"
   },
   "git": {
     "available": true,
-    "commit": "3173f8e26d7dc67bb0a2300c3fa7368e6cc0147e",
-    "short_commit": "3173f8e",
+    "commit": "50cf785e603eebb6d589f05f57498cb05c748bae",
+    "short_commit": "50cf785",
     "branch": "main",
     "tags": [
-      "0.1.13"
+      "0.1.14"
     ],
     "dirty": false,
     "remote_url": "https://github.com/addaix/aw",
-    "commit_url": "https://github.com/addaix/aw/commit/3173f8e26d7dc67bb0a2300c3fa7368e6cc0147e",
+    "commit_url": "https://github.com/addaix/aw/commit/50cf785e603eebb6d589f05f57498cb05c748bae",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "addaix/aw",
-    "sha": "5c7e4a375649767d1c908da09ff88fdce758ceff",
+    "sha": "b11690adcb20d66501e68d522349f389c20d277a",
     "sha_in_history": true,
     "ref": "refs/heads/main",
     "ref_name": "main",
-    "run_id": "45336721665",
-    "run_url": "https://github.com/addaix/aw/actions/runs/45336721665",
+    "run_id": "46526319107",
+    "run_url": "https://github.com/addaix/aw/actions/runs/46526319107",
     "server_url": "https://github.com"
   },
   "tools": {
@@ -62,16 +62,16 @@
   },
   "pypi": {
     "checked": true,
-    "latest": "0.1.12",
+    "latest": "0.1.13",
     "relation": "ahead",
     "error": null
   },
-  "reproduce": "git clone https://github.com/addaix/aw && cd aw\ngit checkout 3173f8e26d7dc67bb0a2300c3fa7368e6cc0147e\npip install \"epythet==0.2.25\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/addaix/aw && cd aw\ngit checkout 50cf785e603eebb6d589f05f57498cb05c748bae\npip install \"epythet==0.2.25\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
     "aligned": false,
     "notes": [
-      "The documented version (0.1.13) is ahead of the latest release on PyPI (0.1.12): these docs describe unreleased code."
+      "The documented version (0.1.14) is ahead of the latest release on PyPI (0.1.13): these docs describe unreleased code."
     ]
   }
 }

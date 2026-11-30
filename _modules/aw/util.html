@@ -567,8 +567,10 @@
 <span class="sd">        A callable that takes a prompt and returns a response</span>
 
 <span class="sd">    Example:</span>
-<span class="sd">        &gt;&gt;&gt; chat = create_openai_chat("gpt-4")</span>
-<span class="sd">        &gt;&gt;&gt; response = chat("What is 2+2?")</span>
+<span class="sd">        &gt;&gt;&gt; chat = create_openai_chat("gpt-4o-mini")  # doctest: +SKIP</span>
+<span class="sd">        &gt;&gt;&gt; response = chat("What is 2+2?")  # doctest: +SKIP</span>
+
+<span class="sd">        (Skipped: the call is billable and needs ``OPENAI_API_KEY``.)</span>
 <span class="sd">    """</span>
     <span class="k">try</span><span class="p">:</span>
         <span class="kn">from</span><span class="w"> </span><span class="nn">openai</span><span class="w"> </span><span class="kn">import</span> <span class="n">OpenAI</span>
@@ -755,7 +757,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=1adce326"></script>
+</div><script src="../../_static/documentation_options.js?v=f2ffa296"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>
