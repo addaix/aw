@@ -298,8 +298,10 @@ def create_openai_chat(model: str = "gpt-4", **default_kwargs) -> Callable[[str]
         A callable that takes a prompt and returns a response
 
     Example:
-        >>> chat = create_openai_chat("gpt-4")
-        >>> response = chat("What is 2+2?")
+        >>> chat = create_openai_chat("gpt-4o-mini")  # doctest: +SKIP
+        >>> response = chat("What is 2+2?")  # doctest: +SKIP
+
+        (Skipped: the call is billable and needs ``OPENAI_API_KEY``.)
     """
     try:
         from openai import OpenAI
