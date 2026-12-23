@@ -16,8 +16,8 @@ from aw import load_for_cosmo
 df, meta = load_for_cosmo("data.csv")
 
 # Get suggested visualization parameters
-params = meta["preparing"]["metadata"]["validation_result"]["params"]
-# params = {'points_x_by': 'col1', 'points_y_by': 'col2', ...}
+params = meta["steps"][-1]["metadata"]["validation_result"]["params"]
+# params = {'point_x_by': 'col1', 'point_y_by': 'col2', ...}
 
 # Use with cosmograph
 from cosmograph import cosmo
@@ -98,7 +98,7 @@ from aw.validation import functional_validator
 
 
 def try_visualization(df):
-    return cosmo(df, points_x_by="x", points_y_by="y")
+    return cosmo(df, point_x_by="x", point_y_by="y")
 
 
 validator = functional_validator(try_visualization)

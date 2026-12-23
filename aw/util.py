@@ -258,9 +258,10 @@ def infer_loader_params(extension: str, sample_text: str = None) -> dict:
         Dict of parameters to pass to loader
 
     Example:
-        >>> params = infer_loader_params('.csv', 'a,b,c\\n1,2,3')  # doctest: +SKIP
-        >>> params.get('sep')  # doctest: +SKIP
-        ','
+        >>> infer_loader_params('.csv', 'a;b;c\\n1;2;3')
+        {'sep': ';'}
+        >>> infer_loader_params('.csv', 'a,b,c\\n1,2,3')  # the loader's default
+        {}
     """
     params = {}
 
@@ -270,17 +271,32 @@ def infer_loader_params(extension: str, sample_text: str = None) -> dict:
     elif extension == ".jsonl":
         params["lines"] = True
 
-    # Sample-based inference
-    if sample_text:
-        # Check for common delimiters
-        if "\t" in sample_text and extension in (".txt", ".csv"):
-            params["sep"] = "\t"
-        elif ";" in sample_text and "," not in sample_text:
-            params["sep"] = ";"
-        elif "|" in sample_text:
-            params["sep"] = "|"
+    # Sample-based inference (a .tsv already says what its separator is)
+    is_delimited_text = infer_loader_from_extension(extension) == "read_csv"
+    if sample_text and is_delimited_text and "sep" not in params:
+        sep = _separator_of(sample_text)
+        if sep != ",":  # the loader's default
+            params["sep"] = sep
 
     return params
+
+
+def _separator_of(sample_text: str, *, candidates: str = ",\t;|") -> str:
+    """The separator used most in the first non-blank line; a comma when there is none.
+
+    Only that line counts (it names the columns), and quoted text in it does not, so
+    a separator character inside a value further down changes nothing.
+
+    >>> _separator_of('a;b;c\\n1,5;2;3')
+    ';'
+    >>> _separator_of('name,note\\nx,this | that')
+    ','
+    """
+    import re
+
+    lines = (line for line in sample_text.splitlines() if line.strip())
+    header = re.sub(r'"[^"]*"', "", next(lines, ""))
+    return max(candidates, key=header.count)
 
 
 # ---------------------------------------------------------------------------

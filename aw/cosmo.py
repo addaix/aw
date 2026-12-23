@@ -67,7 +67,7 @@ def create_cosmo_validator(
             x_col = numeric_cols[0]
             y_col = numeric_cols[1] if len(numeric_cols) > 1 else numeric_cols[0]
 
-            params = {"points_x_by": x_col, "points_y_by": y_col}
+            params = {"point_x_by": x_col, "point_y_by": y_col}
 
             # Add optional params if available
             if len(numeric_cols) > 2:
@@ -231,7 +231,7 @@ def infer_cosmo_params(df) -> dict:
     if len(numeric_cols) < 2:
         return {}
 
-    params = {"points_x_by": numeric_cols[0], "points_y_by": numeric_cols[1]}
+    params = {"point_x_by": numeric_cols[0], "point_y_by": numeric_cols[1]}
 
     # Add size if available
     if len(numeric_cols) > 2:

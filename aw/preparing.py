@@ -12,6 +12,24 @@ from aw.util import compute_dataframe_info, default_llm_factory
 from aw.validation import functional_validator
 
 
+# Generated-code snippet: text columns that hold numbers become numeric, the others
+# (names, labels, dates) are left as they are. A column holds numbers when more than
+# half of its non-null values parse as one; what does not parse becomes null.
+_CONVERT_NUMERIC_TEXT_COLUMNS = """
+for col in transformed_df.select_dtypes(include=['object', 'string']).columns:
+    as_numbers = pd.to_numeric(transformed_df[col], errors='coerce')
+    if as_numbers.notna().sum() * 2 > transformed_df[col].notna().sum():
+        transformed_df[col] = as_numbers
+"""
+
+# Generated-code snippet: only a null in a numeric column costs a row.
+_DROP_ROWS_WITH_NUMERIC_NULLS = """
+transformed_df = transformed_df.dropna(
+    subset=list(transformed_df.select_dtypes(include='number').columns)
+)
+"""
+
+
 class PreparationAgent:
     """Agent that prepares data to meet target requirements.
 
@@ -141,8 +159,10 @@ class PreparationAgent:
 
                 return transformed_df, metadata
 
-            # Validation failed but code ran - update current_df and try again
-            current_df = transformed_df
+            # Validation failed but code ran - build on the result, unless it lost
+            # every row: nothing can be prepared from an empty table
+            if len(transformed_df):
+                current_df = transformed_df
 
         # Max retries exceeded
         return current_df, {
@@ -205,23 +225,16 @@ transformed_df = transformed_df.dropna(subset=numeric_cols)
 """
         else:
             # Need to create or convert numeric columns
-            return """
+            return f"""
 import numpy as np
 transformed_df = df.copy()
-
-# Try to convert object columns to numeric
-for col in transformed_df.select_dtypes(include='object').columns:
-    transformed_df[col] = pd.to_numeric(transformed_df[col], errors='coerce')
-
-# If still no numeric columns, create indices
+{_CONVERT_NUMERIC_TEXT_COLUMNS}
+# If still too few numeric columns, create coordinates
 numeric_cols = transformed_df.select_dtypes(include='number').columns
 if len(numeric_cols) < 2:
     transformed_df['_x'] = np.arange(len(transformed_df))
     transformed_df['_y'] = np.random.randn(len(transformed_df))
-
-# Drop nulls
-transformed_df = transformed_df.dropna()
-"""
+{_DROP_ROWS_WITH_NUMERIC_NULLS}"""
 
     def _generate_retry_transformation(
         self, df: Any, initial_info: dict, attempts: list[dict]
@@ -235,29 +248,20 @@ transformed_df = transformed_df.dropna()
 
         # Adjust based on error
         if "not numeric" in error_msg.lower():
-            return """
-import numpy as np
+            return f"""
 transformed_df = df.copy()
-# More aggressive numeric conversion
-for col in transformed_df.columns:
-    try:
-        transformed_df[col] = pd.to_numeric(transformed_df[col], errors='coerce')
-    except:
-        pass
-transformed_df = transformed_df.dropna()
-"""
+{_CONVERT_NUMERIC_TEXT_COLUMNS}{_DROP_ROWS_WITH_NUMERIC_NULLS}"""
         elif "too few" in error_msg.lower() or "column" in error_msg.lower():
-            return """
+            return f"""
 import numpy as np
 transformed_df = df.copy()
 # Ensure we have enough numeric columns
 numeric_cols = list(transformed_df.select_dtypes(include='number').columns)
 while len(numeric_cols) < 2:
-    new_col = f'_generated_{len(numeric_cols)}'
+    new_col = '_generated_' + str(len(numeric_cols))
     transformed_df[new_col] = np.random.randn(len(transformed_df))
     numeric_cols.append(new_col)
-transformed_df = transformed_df.dropna()
-"""
+{_DROP_ROWS_WITH_NUMERIC_NULLS}"""
         else:
             # Generic retry - more aggressive cleaning
             return """

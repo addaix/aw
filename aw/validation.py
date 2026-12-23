@@ -131,7 +131,7 @@ def functional_validator(
 
     Example:
         >>> def try_cosmo(df):  # doctest: +SKIP
-        ...     return cosmograph.cosmo(df, points_x_by='x', points_y_by='y')
+        ...     return cosmograph.cosmo(df, point_x_by='x', point_y_by='y')
         >>> validate = functional_validator(try_cosmo)  # doctest: +SKIP
         >>> validate(df)  # doctest: +SKIP
     """

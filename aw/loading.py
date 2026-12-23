@@ -100,6 +100,7 @@ class LoadingAgent:
                     "success": exec_result.success,
                     "output": exec_result.output,
                     "error": exec_result.error,
+                    "error_type": _error_type(exec_result),
                 }
             )
 
@@ -192,28 +193,20 @@ df = pd.{loader_func}({repr(uri)}{params_str})
 
         Analyzes error messages to adjust parameters.
         """
-        # Get last error
-        last_exec = [a for a in attempts if a.get("step") == "execute"][-1]
-        error_msg = last_exec.get("error", "")
-
         extension = file_info.get("extension", ".csv")
         uri = file_info.get("uri")
         loader_func = infer_loader_from_extension(extension)
 
-        # Adjust parameters based on error
-        params = {}
+        # Start from the first attempt's parameters, then adjust for every error so far
+        params = infer_loader_params(extension, file_info.get("sample_text"))
+        error_types = {a.get("error_type") for a in attempts}
 
-        if "UnicodeDecodeError" in error_msg:
+        if "UnicodeDecodeError" in error_types:
             params["encoding"] = "latin-1"
-        elif "ParserError" in error_msg or "delimiter" in error_msg.lower():
-            # Try different delimiter
-            params["sep"] = "\\t" if "sep=," in str(attempts) else ";"
-        elif "FileNotFoundError" in error_msg:
-            # Try with different path interpretation
-            params = {}
-
-        # Try with error_bad_lines parameter for problematic CSVs
-        if loader_func == "read_csv" and "ParserError" in error_msg:
+            if "sample_bytes" in file_info:  # the sample could not be read as text
+                sample_text = file_info["sample_bytes"].decode("latin-1")
+                params |= infer_loader_params(extension, sample_text)
+        if "ParserError" in error_types and loader_func == "read_csv":
             params["on_bad_lines"] = "skip"
 
         params_str = ", ".join(f"{k}={repr(v)}" for k, v in params.items())
@@ -224,6 +217,24 @@ df = pd.{loader_func}({repr(uri)}{params_str})
 df = pd.{loader_func}({repr(uri)}{params_str})
 """
         return code
+
+
+def _error_type(exec_result: ExecutionResult) -> str:
+    """Name of the exception that made the code fail, ``""`` when there is none.
+
+    Read from the traceback: ``ExecutionResult.error`` holds the message only.
+
+    >>> _error_type(CodeInterpreterTool()("int('x')"))
+    'ValueError'
+    >>> _error_type(CodeInterpreterTool()("x = 1"))
+    ''
+    """
+    first_line_of_error = (exec_result.error or "").partition("\n")[0]
+    for line in reversed((exec_result.traceback or "").splitlines()):
+        qualified_name, _, message = line.partition(": ")
+        if first_line_of_error and message == first_line_of_error:
+            return qualified_name.rpartition(".")[-1]
+    return ""
 
 
 def create_loading_agent(
