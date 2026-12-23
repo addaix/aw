@@ -129,6 +129,14 @@ def test_a_pdf_without_a_null_byte_is_not_a_table(tmp_path):
     assert load(str(path))[0] is None
 
 
+def test_a_file_marked_as_utf_8_is_read_as_utf_8(tmp_path):
+    path = tmp_path / "d.csv"
+    path.write_bytes(b"\xef\xbb\xbfname,n\ncaf\xe9,2\n")
+    df, metadata = load(str(path))
+    assert list(df.columns) == ["name", "n"]
+    assert metadata["encoding_errors"] == "replace"
+
+
 def test_one_bad_byte_does_not_turn_the_file_into_latin_1(tmp_path):
     path = tmp_path / "d.csv"
     path.write_bytes(("name,n\n" + "Zoé,1\n" * 300).encode() + b"caf\xe9,2\n")
@@ -250,12 +258,15 @@ def test_rows_without_a_value_in_a_named_column_are_dropped(problem):
     assert metadata["success"] and list(prepared["x"]) == [1, 3]
 
 
-def test_a_date_column_is_converted_when_no_column_is_named():
+@pytest.mark.parametrize(
+    "days", [pd.to_datetime(["2024-01-01"]), pd.Categorical(["1"])]
+)
+def test_a_column_is_converted_when_none_is_named(days):
     def validator(df):
         is_numeric = pd.api.types.is_numeric_dtype(df["day"])
         return is_numeric, {"error": "some columns are not numeric"}
 
-    df = pd.DataFrame({"day": pd.to_datetime(["2024-01-01"]), "x": [1], "y": [4]})
+    df = pd.DataFrame({"day": days, "x": [1], "y": [4]})
     agent = PreparationAgent(target="cosmo-ready", target_validator=validator)
     assert agent.execute(df, Context())[1]["success"]
 

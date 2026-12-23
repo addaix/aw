@@ -255,6 +255,8 @@ def _decoding_params(sample: bytes) -> dict[str, str]:
     >>> _decoding_params('Zoé'.encode())
     {'encoding_errors': 'replace'}
     """
+    if sample.startswith(codecs.BOM_UTF8):
+        return {"encoding_errors": "replace"}
     for encoding, marks in _BYTE_ORDER_MARKS:
         if sample.startswith(marks):
             return {"encoding": encoding}

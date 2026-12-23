@@ -17,7 +17,7 @@ from aw.validation import functional_validator
 # (names, labels, dates) are left as they are. A column holds numbers when more than
 # half of its non-null values parse as one; what does not parse becomes null.
 _CONVERT_NUMERIC_TEXT_COLUMNS = """
-for col in transformed_df.select_dtypes(include=['object', 'string']).columns:
+for col in transformed_df.select_dtypes(include=['object', 'string', 'category']).columns:
     as_numbers = pd.to_numeric(transformed_df[col], errors='coerce')
     if as_numbers.notna().sum() * 2 > transformed_df[col].notna().sum():
         transformed_df[col] = as_numbers
