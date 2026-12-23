@@ -15,9 +15,13 @@ from aw.validation import functional_validator
 
 # Generated-code snippet: text columns that hold numbers become numeric, the others
 # (names, labels, dates) are left as they are. A column holds numbers when more than
-# half of its non-null values parse as one; what does not parse becomes null.
+# half of its non-null values parse as one; what does not parse becomes null. Categories
+# that are numbers already (codes, cluster ids) stay categories.
 _CONVERT_NUMERIC_TEXT_COLUMNS = """
 for col in transformed_df.select_dtypes(include=['object', 'string', 'category']).columns:
+    categories = getattr(transformed_df[col].dtype, 'categories', None)
+    if categories is not None and pd.api.types.is_numeric_dtype(categories):
+        continue
     as_numbers = pd.to_numeric(transformed_df[col], errors='coerce')
     if as_numbers.notna().sum() * 2 > transformed_df[col].notna().sum():
         transformed_df[col] = as_numbers

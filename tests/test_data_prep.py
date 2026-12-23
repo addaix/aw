@@ -271,6 +271,25 @@ def test_a_column_is_converted_when_none_is_named(days):
     assert agent.execute(df, Context())[1]["success"]
 
 
+def test_categories_that_are_numbers_stay_categories():
+    def validator(df):
+        is_numeric = pd.api.types.is_numeric_dtype(df["day"])
+        return is_numeric, {"error": "column day is not numeric"}
+
+    clusters = pd.Categorical([1, None, 2, None])
+    df = pd.DataFrame({"day": list("1234"), "cluster": clusters, "x": 1, "y": 2})
+    agent = PreparationAgent(target="cosmo-ready", target_validator=validator)
+    prepared, metadata = agent.execute(df, Context())
+    assert metadata["success"] and len(prepared) == 4
+    assert prepared["cluster"].dtype == "category"
+
+
+def test_a_marked_binary_file_is_refused(tmp_path):
+    path = tmp_path / "d.csv"
+    path.write_bytes(b"\xef\xbb\xbfa,b\n" + b"\x00\xe9,1\n" * 9)
+    assert load(str(path))[0] is None
+
+
 def test_a_column_of_lists_is_no_colour():
     df = pd.DataFrame([{"tags": ["x"], "name": "a"}, {"tags": [], "name": "b"}])
     prepared, metadata = prepare(df)

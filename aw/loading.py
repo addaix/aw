@@ -255,8 +255,6 @@ def _decoding_params(sample: bytes) -> dict[str, str]:
     >>> _decoding_params('Zoé'.encode())
     {'encoding_errors': 'replace'}
     """
-    if sample.startswith(codecs.BOM_UTF8):
-        return {"encoding_errors": "replace"}
     for encoding, marks in _BYTE_ORDER_MARKS:
         if sample.startswith(marks):
             return {"encoding": encoding}
@@ -264,6 +262,8 @@ def _decoding_params(sample: bytes) -> dict[str, str]:
     formats = {m: e for m, e in DEFAULT_MAGIC_BYTES_MAP.items() if e not in is_markup}
     if b"\0" in sample or sample.startswith(tuple(formats)):
         return {}
+    if sample.startswith(codecs.BOM_UTF8):
+        return {"encoding_errors": "replace"}
     try:
         text = codecs.getincrementaldecoder("utf-8")().decode(sample)
     except UnicodeDecodeError:
