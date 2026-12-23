@@ -67,6 +67,8 @@ class FileSamplerTool:
         # Determine if local or remote
         if parsed.scheme in ("", "file"):
             return self._sample_local(parsed.path or uri)
+        elif len(parsed.scheme) == 1:  # a Windows drive, not a scheme
+            return self._sample_local(uri)
         elif parsed.scheme in ("http", "https"):
             return self._sample_remote(uri)
         else:
@@ -94,7 +96,7 @@ class FileSamplerTool:
 
             # Try to decode as text
             try:
-                info["sample_text"] = sample_bytes.decode("utf-8")
+                info["sample_text"] = self._decode(sample_bytes)
                 info["encoding"] = "utf-8"
             except UnicodeDecodeError:
                 info["encoding"] = "binary"
@@ -102,6 +104,13 @@ class FileSamplerTool:
             info["error"] = str(e)
 
         return info
+
+    def _decode(self, sample_bytes: bytes) -> str:
+        """Decode as UTF-8; a full sample may stop in the middle of a character."""
+        import codecs
+
+        whole_file = len(sample_bytes) < self.sample_size
+        return codecs.getincrementaldecoder("utf-8")().decode(sample_bytes, whole_file)
 
     def _sample_remote(self, url: str) -> dict[str, Any]:
         """Sample remote file via HTTP."""
@@ -127,7 +136,7 @@ class FileSamplerTool:
                 info["sample_bytes"] = sample_bytes
 
                 try:
-                    info["sample_text"] = sample_bytes.decode("utf-8")
+                    info["sample_text"] = self._decode(sample_bytes)
                     info["encoding"] = "utf-8"
                 except UnicodeDecodeError:
                     info["encoding"] = "binary"
@@ -281,22 +290,34 @@ def infer_loader_params(extension: str, sample_text: str = None) -> dict:
     return params
 
 
-def _separator_of(sample_text: str, *, candidates: str = ",\t;|") -> str:
-    """The separator used most in the first non-blank line; a comma when there is none.
+def _separator_of(sample_text: str, *, candidates: str = "\t;|,") -> str:
+    """The separator of a delimited text; a comma when no other candidate is found.
 
-    Only that line counts (it names the columns), and quoted text in it does not, so
-    a separator character inside a value further down changes nothing.
+    A candidate must be in the first non-blank line, which names the columns. The one
+    that occurs as often in most of the lines below wins, then the most frequent, then
+    the first of ``candidates`` (a comma is the likeliest to be part of a value).
+    Quoted text does not count.
 
     >>> _separator_of('a;b;c\\n1,5;2;3')
     ';'
     >>> _separator_of('name,note\\nx,this | that')
     ','
+    >>> _separator_of('city, country\\tvalue\\nParis, FR\\t1')
+    '\\t'
     """
     import re
 
-    lines = (line for line in sample_text.splitlines() if line.strip())
-    header = re.sub(r'"[^"]*"', "", next(lines, ""))
-    return max(candidates, key=header.count)
+    lines = [line for line in sample_text.splitlines() if line.strip()]
+    if len(lines) > 2 and not sample_text.endswith(("\n", "\r")):
+        lines.pop()  # the sample may stop in the middle of a line
+    header, *rows = [re.sub(r'"[^"]*"', "", line) for line in lines] or [""]
+    found = [c for c in candidates if c in header]
+
+    def fit(sep: str) -> tuple[int, int]:
+        n = header.count(sep)
+        return sum(row.count(sep) == n for row in rows), n
+
+    return max(found, key=fit, default=",")
 
 
 # ---------------------------------------------------------------------------

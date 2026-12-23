@@ -116,7 +116,7 @@ The challenge of "inplace vs. copy" and "rewind" is best solved outside of the L
     * **Initial Thought:** "I need to ensure at least two numeric, non-null columns exist, and check if columns like `point_size_by` are available."
     * **Action:** Generate Python code to perform required transformations (e.g., dropping nulls, converting dtypes, using `astype()`, or running dimensionality reduction).
     * **Validation (Functional - Trying the Purpose):** Call an internal tool: **`cosmo_validator_tool(df)`**.
-        * The `cosmo_validator_tool` acts as your **Validation Agent**. It takes the transformed `df`, tries calling `cosmo.cosmo(df, ...)` with a generated (or hardcoded) set of `points_x_by`, `points_y_by`, and captures the result:
+        * The `cosmo_validator_tool` acts as your **Validation Agent**. It takes the transformed `df`, tries calling `cosmo.cosmo(df, ...)` with a generated (or hardcoded) set of `point_x_by`, `point_y_by`, and captures the result:
             * **Success:** Returns a list of valid visualization mappings/parameters (the output artifact).
             * **Failure:** Captures the `cosmo` traceback (e.g., "column 'foo' is not numeric") and returns it as the **`Observation`** to the **Preparation Agent** for self-correction.
 

@@ -3,6 +3,7 @@
 Implements ReAct pattern with functional validation (try-the-purpose approach).
 """
 
+import re
 from typing import Any, Callable
 from collections.abc import MutableMapping
 
@@ -27,6 +28,15 @@ _DROP_ROWS_WITH_NUMERIC_NULLS = """
 transformed_df = transformed_df.dropna(
     subset=list(transformed_df.select_dtypes(include='number').columns)
 )
+"""
+
+# The same two for the columns that a validator names (templates: ``columns``)
+_CONVERT_COLUMNS = """
+for col in {columns!r}:
+    transformed_df[col] = pd.to_numeric(transformed_df[col], errors='coerce')
+"""
+_DROP_ROWS_WITH_NULLS = """
+transformed_df = transformed_df.dropna(subset={columns!r})
 """
 
 
@@ -246,11 +256,21 @@ if len(numeric_cols) < 2:
         error_info = last_validation.get("info", {})
         error_msg = error_info.get("error", "")
 
+        # What the validator says of a column by its name goes for any kind of column
+        named = [
+            c for c in df.columns if re.search(rf"\b{re.escape(str(c))}\b", error_msg)
+        ]
+        convert_named = drop_named_nulls = ""
+        if named:
+            convert_named = _CONVERT_COLUMNS.format(columns=named)
+            if "null" in error_msg.lower():
+                drop_named_nulls = _DROP_ROWS_WITH_NULLS.format(columns=named)
+
         # Adjust based on error
         if "not numeric" in error_msg.lower():
             return f"""
 transformed_df = df.copy()
-{_CONVERT_NUMERIC_TEXT_COLUMNS}{_DROP_ROWS_WITH_NUMERIC_NULLS}"""
+{_CONVERT_NUMERIC_TEXT_COLUMNS}{convert_named}{_DROP_ROWS_WITH_NUMERIC_NULLS}"""
         elif "too few" in error_msg.lower() or "column" in error_msg.lower():
             return f"""
 import numpy as np
@@ -261,7 +281,7 @@ while len(numeric_cols) < 2:
     new_col = '_generated_' + str(len(numeric_cols))
     transformed_df[new_col] = np.random.randn(len(transformed_df))
     numeric_cols.append(new_col)
-{_DROP_ROWS_WITH_NUMERIC_NULLS}"""
+{_DROP_ROWS_WITH_NUMERIC_NULLS}{drop_named_nulls}"""
         else:
             # Generic retry - more aggressive cleaning
             return """

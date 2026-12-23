@@ -126,7 +126,7 @@ from aw import load_for_cosmo
 df, metadata = load_for_cosmo("data.csv")
 
 # Get suggested parameters
-params = metadata["preparing"]["metadata"]["validation_result"]["params"]
+params = metadata["steps"][-1]["metadata"]["validation_result"]["params"]
 
 # Use with cosmograph
 from cosmograph import cosmo

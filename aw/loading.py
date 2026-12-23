@@ -4,6 +4,7 @@ Implements the ReAct pattern to iteratively try different loading strategies
 until successful or max retries reached.
 """
 
+import codecs
 from typing import Any
 from collections.abc import MutableMapping
 
@@ -110,6 +111,13 @@ class LoadingAgent:
 
             # Get the DataFrame from execution result
             df = exec_result.locals.get("df")
+            skipped_lines = len(exec_result.locals.get("skipped_lines", ()))
+            if skipped_lines and skipped_lines >= len(df):
+                attempts[-1] |= {
+                    "success": False,
+                    "error": f"{skipped_lines} lines do not fit the first one",
+                }
+                continue
 
             # Step 4: Validate
             is_valid, validation_info = self.validator(df)
@@ -133,6 +141,8 @@ class LoadingAgent:
                     "attempts": attempts,
                     "num_attempts": attempt_num + 1,
                 }
+                if skipped_lines:
+                    metadata["skipped_lines"] = skipped_lines
 
                 # Store in context
                 context["loading"] = {"df": df, "metadata": metadata}
@@ -201,22 +211,39 @@ df = pd.{loader_func}({repr(uri)}{params_str})
         params = infer_loader_params(extension, file_info.get("sample_text"))
         error_types = {a.get("error_type") for a in attempts}
 
-        if "UnicodeDecodeError" in error_types:
-            params["encoding"] = "latin-1"
-            if "sample_bytes" in file_info:  # the sample could not be read as text
-                sample_text = file_info["sample_bytes"].decode("latin-1")
-                params |= infer_loader_params(extension, sample_text)
-        if "ParserError" in error_types and loader_func == "read_csv":
-            params["on_bad_lines"] = "skip"
+        sample = file_info.get("sample_bytes", b"")
+        encoding = _encoding_other_than_utf_8(sample)
+        if "UnicodeDecodeError" in error_types and encoding:
+            params["encoding"] = encoding
+            sample_text = sample.decode(encoding, errors="ignore")
+            params |= infer_loader_params(extension, sample_text)
 
         params_str = ", ".join(f"{k}={repr(v)}" for k, v in params.items())
+        if "ParserError" in error_types and loader_func == "read_csv":
+            # Leave out the lines with too many fields, and keep count of them
+            params_str += ", on_bad_lines=skipped_lines.append, engine='python'"
+        params_str = params_str.removeprefix(", ")
         if params_str:
             params_str = ", " + params_str
 
         code = f"""import pandas as pd
+skipped_lines = []
 df = pd.{loader_func}({repr(uri)}{params_str})
 """
         return code
+
+
+def _encoding_other_than_utf_8(sample: bytes) -> str:
+    r"""The encoding to try on a text that is not UTF-8, ``""`` when it is no text.
+
+    >>> _encoding_other_than_utf_8('é'.encode('utf-16')), _encoding_other_than_utf_8(b'\xe9')
+    ('utf-16', 'latin-1')
+    >>> _encoding_other_than_utf_8(b'\x89PNG\x00\x00')
+    ''
+    """
+    if sample.startswith((codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE)):
+        return "utf-16"
+    return "" if b"\0" in sample else "latin-1"
 
 
 def _error_type(exec_result: ExecutionResult) -> str:

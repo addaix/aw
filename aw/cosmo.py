@@ -78,7 +78,7 @@ def create_cosmo_validator(
             if len(categorical_cols) > 0:
                 # Check if first categorical has reasonable cardinality
                 first_cat = categorical_cols[0]
-                if df[first_cat].nunique() < 50:
+                if _has_few_values(df[first_cat]):
                     params["point_color_by"] = first_cat
 
             # Try actual cosmograph call if function provided
@@ -207,6 +207,14 @@ def strict_cosmo_validator() -> Callable:
         return basic_cosmo_validator()
 
 
+def _has_few_values(column: Any, *, limit: int = 50) -> bool:
+    """Whether a column can be a colour: fewer than ``limit`` values, all hashable."""
+    try:
+        return column.nunique() < limit
+    except TypeError:  # lists, dicts
+        return False
+
+
 def infer_cosmo_params(df) -> dict:
     """Infer suitable cosmograph parameters from DataFrame.
 
@@ -240,7 +248,7 @@ def infer_cosmo_params(df) -> dict:
     # Add color from categorical
     categorical_cols = df.select_dtypes(include=["object", "category"]).columns
     for col in categorical_cols:
-        if df[col].nunique() < 50:  # Reasonable cardinality
+        if _has_few_values(df[col]):
             params["point_color_by"] = col
             break
 

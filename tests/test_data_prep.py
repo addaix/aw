@@ -11,7 +11,7 @@ from aw.cosmo import create_cosmo_validator, infer_cosmo_params
 from aw.loading import LoadingAgent
 from aw.preparing import PreparationAgent
 from aw.routing import ExtensionContext, ExtensionRouter
-from aw.util import infer_loader_params
+from aw.util import FileSamplerTool, infer_loader_params
 
 
 def cosmo_stub(data=None, *, point_x_by=None, point_y_by=None, **kwargs):
@@ -99,6 +99,40 @@ def test_both_faults_in_one_file(csv_file):
     assert df.to_dict("list") == {"a": ["é", "6"], "b": [2, 7]}
 
 
+def test_the_number_of_skipped_lines_is_reported(csv_file):
+    metadata = load(csv_file("a,b\n1,2\n3,4,5\n6,7\n"))[1]
+    assert metadata["skipped_lines"] == 1
+    assert "skipped_lines" not in load(csv_file("a,b\n1,2\n"))[1]
+
+
+def test_a_table_under_a_title_is_not_replaced_by_the_title(csv_file):
+    text = "Sales report\nGenerated 2024-01-01\nregion,q1,q2\nnorth,1,2\nsouth,3,4\n"
+    df, metadata = load(csv_file(text))
+    assert df is None and not metadata["success"]
+
+
+def test_a_utf_16_file_is_loaded(csv_file):
+    df, _ = load(csv_file("name;n\nZoé;1\n", encoding="utf-16"))
+    assert df.to_dict("list") == {"name": ["Zoé"], "n": [1]}
+
+
+def test_a_picture_is_not_a_table(tmp_path):
+    path = tmp_path / "d.png"
+    path.write_bytes(b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\n1,2\n")
+    assert load(str(path))[0] is None
+
+
+def test_a_sample_that_stops_in_the_middle_of_a_character(csv_file):
+    text = "名前;n\n" + "東京;1\n" * 200
+    for padding in range(3):
+        df, metadata = load(csv_file("x" * padding + text))
+        assert df.shape == (200, 2) and metadata["num_attempts"] == 1
+
+
+def test_a_windows_path_is_a_local_file():
+    assert "File not found" in FileSamplerTool()(r"c:\no\such\file.csv")["error"]
+
+
 def test_an_empty_result_is_retried_without_crashing(csv_file):
     df, metadata = load(csv_file("a,b\n"))
     assert df is None
@@ -117,6 +151,11 @@ def test_an_empty_result_is_retried_without_crashing(csv_file):
         (".tsv", "a\tb|c\n", {"sep": "\t"}),
         (".jsonl", '{"a": "x | y"}', {"lines": True}),
         (".json", '{"a": "x | y"}', {}),
+        # the lines below decide between two candidates
+        (".txt", "city, country\tvalue\nParis, FR\t1\n", {"sep": "\t"}),
+        (".csv", "amount, USD|n\n5|1\n", {"sep": "|"}),
+        (".csv", "a,b,c|d\n1,2,3|4\n", {}),
+        (".txt", "city, country\tvalue\nParis, FR\t1\nNice, F", {"sep": "\t"}),
         (".csv", "", {}),
         (".csv", "\n", {}),
     ],
@@ -160,6 +199,37 @@ def test_a_failed_attempt_that_empties_the_table_is_not_built_on():
     result, metadata = agent.execute(pd.DataFrame({"a": [None, None]}), Context())
     assert not metadata["success"]
     assert len(result) == 2
+
+
+def test_a_column_that_the_validator_names_is_dealt_with():
+    def validator(df):
+        if not pd.api.types.is_numeric_dtype(df["day"]):
+            return False, {"error": "[day] not numeric"}
+        if df["name"].isna().any():
+            return False, {"error": "column name has nulls"}
+        return True, {}
+
+    df = pd.DataFrame(
+        {
+            "day": pd.to_datetime(["2024-01-01", "2024-01-02", "2024-01-03"]),
+            "name": ["ann", None, "cid"],
+            "note": [None, "b", "c"],
+            "x": [1, 2, 3],
+            "y": [4, 5, 6],
+        }
+    )
+    agent = PreparationAgent(target="cosmo-ready", target_validator=validator)
+    prepared, metadata = agent.execute(df, Context())
+    assert metadata["success"], metadata
+    assert list(prepared["name"]) == ["ann", "cid"]
+
+
+def test_a_column_of_lists_is_no_colour():
+    df = pd.DataFrame([{"tags": ["x"], "name": "a"}, {"tags": [], "name": "b"}])
+    prepared, metadata = prepare(df)
+    assert metadata["success"], metadata
+    numbers = df.assign(x=[1, 2], y=[3, 4])
+    assert infer_cosmo_params(numbers)["point_color_by"] == "name"
 
 
 # --- cosmograph --------------------------------------------------------------
