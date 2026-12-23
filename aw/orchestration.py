@@ -233,7 +233,7 @@ def load_for_cosmo(
     Example:
         >>> df, meta = load_for_cosmo('data.csv')  # doctest: +SKIP
         >>> from cosmograph import cosmo  # doctest: +SKIP
-        >>> cosmo(df, **meta['preparing']['metadata']['validation_result']['params'])  # doctest: +SKIP
+        >>> cosmo(df, **meta['steps'][-1]['metadata']['validation_result']['params'])  # doctest: +SKIP
     """
     from aw.cosmo import basic_cosmo_validator, strict_cosmo_validator
 

@@ -67,7 +67,7 @@ def create_cosmo_validator(
             x_col = numeric_cols[0]
             y_col = numeric_cols[1] if len(numeric_cols) > 1 else numeric_cols[0]
 
-            params = {"points_x_by": x_col, "points_y_by": y_col}
+            params = {"point_x_by": x_col, "point_y_by": y_col}
 
             # Add optional params if available
             if len(numeric_cols) > 2:
@@ -78,7 +78,7 @@ def create_cosmo_validator(
             if len(categorical_cols) > 0:
                 # Check if first categorical has reasonable cardinality
                 first_cat = categorical_cols[0]
-                if df[first_cat].nunique() < 50:
+                if _has_few_values(df[first_cat]):
                     params["point_color_by"] = first_cat
 
             # Try actual cosmograph call if function provided
@@ -207,6 +207,14 @@ def strict_cosmo_validator() -> Callable:
         return basic_cosmo_validator()
 
 
+def _has_few_values(column: Any, *, limit: int = 50) -> bool:
+    """Whether a column can be a colour: fewer than ``limit`` values, all hashable."""
+    try:
+        return column.nunique() < limit
+    except TypeError:  # lists, dicts
+        return False
+
+
 def infer_cosmo_params(df) -> dict:
     """Infer suitable cosmograph parameters from DataFrame.
 
@@ -231,7 +239,7 @@ def infer_cosmo_params(df) -> dict:
     if len(numeric_cols) < 2:
         return {}
 
-    params = {"points_x_by": numeric_cols[0], "points_y_by": numeric_cols[1]}
+    params = {"point_x_by": numeric_cols[0], "point_y_by": numeric_cols[1]}
 
     # Add size if available
     if len(numeric_cols) > 2:
@@ -240,7 +248,7 @@ def infer_cosmo_params(df) -> dict:
     # Add color from categorical
     categorical_cols = df.select_dtypes(include=["object", "category"]).columns
     for col in categorical_cols:
-        if df[col].nunique() < 50:  # Reasonable cardinality
+        if _has_few_values(df[col]):
             params["point_color_by"] = col
             break
 

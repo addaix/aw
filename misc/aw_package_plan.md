@@ -89,7 +89,7 @@ We will not use in-memory history or `inplace=True`. We will use a DVC system li
     4.  `Validate (Action):` `CosmoValidatorTool(transformed_df, x_col='col_A', y_col='col_C')`
     5.  **Inside `CosmoValidatorTool`:**
           * `try:`
-          * `cosmograph.cosmo(df, points_x_by=x_col, points_y_by=y_col, ...)`
+          * `cosmograph.cosmo(df, point_x_by=x_col, point_y_by=y_col, ...)`
           * `return {'success': True, 'params': {'x': x_col, 'y': y_col}}`
           * `except Exception as e:`
           * `return {'success': False, 'error_message': str(e)}`

@@ -4,10 +4,12 @@ Implements the ReAct pattern to iteratively try different loading strategies
 until successful or max retries reached.
 """
 
+import codecs
 from typing import Any
 from collections.abc import MutableMapping
 
 from aw.base import StepConfig, Context
+from aw.routing import DEFAULT_MAGIC_BYTES_MAP
 from aw.tools import CodeInterpreterTool, ExecutionResult
 from aw.util import (
     FileSamplerTool,
@@ -17,6 +19,13 @@ from aw.util import (
     default_llm_factory,
 )
 from aw.validation import is_type, is_not_empty, all_validators
+
+
+#: The longer marks first: UTF-32's little-endian one begins with UTF-16's
+_BYTE_ORDER_MARKS = (
+    ("utf-32", (codecs.BOM_UTF32_LE, codecs.BOM_UTF32_BE)),
+    ("utf-16", (codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE)),
+)
 
 
 class LoadingAgent:
@@ -100,6 +109,7 @@ class LoadingAgent:
                     "success": exec_result.success,
                     "output": exec_result.output,
                     "error": exec_result.error,
+                    "error_type": _error_type(exec_result),
                 }
             )
 
@@ -109,6 +119,13 @@ class LoadingAgent:
 
             # Get the DataFrame from execution result
             df = exec_result.locals.get("df")
+            skipped_lines = len(exec_result.locals.get("skipped_lines", ()))
+            if skipped_lines and skipped_lines >= len(df):
+                attempts[-1] |= {
+                    "success": False,
+                    "error": f"{skipped_lines} lines do not fit the first one",
+                }
+                continue
 
             # Step 4: Validate
             is_valid, validation_info = self.validator(df)
@@ -132,6 +149,10 @@ class LoadingAgent:
                     "attempts": attempts,
                     "num_attempts": attempt_num + 1,
                 }
+                if "encoding_errors='replace'" in code:
+                    metadata["encoding_errors"] = "replace"
+                if skipped_lines:
+                    metadata["skipped_lines"] = skipped_lines
 
                 # Store in context
                 context["loading"] = {"df": df, "metadata": metadata}
@@ -192,38 +213,80 @@ df = pd.{loader_func}({repr(uri)}{params_str})
 
         Analyzes error messages to adjust parameters.
         """
-        # Get last error
-        last_exec = [a for a in attempts if a.get("step") == "execute"][-1]
-        error_msg = last_exec.get("error", "")
-
         extension = file_info.get("extension", ".csv")
         uri = file_info.get("uri")
         loader_func = infer_loader_from_extension(extension)
 
-        # Adjust parameters based on error
-        params = {}
+        # Start from the first attempt's parameters, then adjust for every error so far
+        params = infer_loader_params(extension, file_info.get("sample_text"))
+        error_types = {a.get("error_type") for a in attempts}
 
-        if "UnicodeDecodeError" in error_msg:
-            params["encoding"] = "latin-1"
-        elif "ParserError" in error_msg or "delimiter" in error_msg.lower():
-            # Try different delimiter
-            params["sep"] = "\\t" if "sep=," in str(attempts) else ";"
-        elif "FileNotFoundError" in error_msg:
-            # Try with different path interpretation
-            params = {}
-
-        # Try with error_bad_lines parameter for problematic CSVs
-        if loader_func == "read_csv" and "ParserError" in error_msg:
-            params["on_bad_lines"] = "skip"
+        sample = file_info.get("sample_bytes", b"")
+        if "UnicodeDecodeError" in error_types:
+            decoding = _decoding_params(sample)
+            sample_text = sample.decode(decoding.get("encoding", "utf-8"), "ignore")
+            params |= infer_loader_params(extension, sample_text) | decoding
 
         params_str = ", ".join(f"{k}={repr(v)}" for k, v in params.items())
+        if "ParserError" in error_types and loader_func == "read_csv":
+            # Leave out the lines with too many fields, and keep count of them
+            params_str += ", on_bad_lines=skipped_lines.append, engine='python'"
+        params_str = params_str.removeprefix(", ")
         if params_str:
             params_str = ", " + params_str
 
         code = f"""import pandas as pd
+skipped_lines = []
 df = pd.{loader_func}({repr(uri)}{params_str})
 """
         return code
+
+
+def _decoding_params(sample: bytes) -> dict[str, str]:
+    r"""How to read a text that is not all UTF-8; ``{}`` when it is no text.
+
+    >>> _decoding_params('é'.encode('utf-16')), _decoding_params(b'caf\xe9')
+    ({'encoding': 'utf-16'}, {'encoding': 'latin-1'})
+    >>> _decoding_params(b'\x89PNG\x00\x00'), _decoding_params(b'%PDF-1.5')
+    ({}, {})
+
+    When the sample is UTF-8 with accents, a bad byte further down is an accident:
+
+    >>> _decoding_params('Zoé'.encode())
+    {'encoding_errors': 'replace'}
+    """
+    for encoding, marks in _BYTE_ORDER_MARKS:
+        if sample.startswith(marks):
+            return {"encoding": encoding}
+    is_markup = (".html", ".xml", ".svg")
+    formats = {m: e for m, e in DEFAULT_MAGIC_BYTES_MAP.items() if e not in is_markup}
+    if b"\0" in sample or sample.startswith(tuple(formats)):
+        return {}
+    if sample.startswith(codecs.BOM_UTF8):
+        return {"encoding_errors": "replace"}
+    try:
+        text = codecs.getincrementaldecoder("utf-8")().decode(sample)
+    except UnicodeDecodeError:
+        return {"encoding": "latin-1"}
+    return {"encoding": "latin-1"} if text.isascii() else {"encoding_errors": "replace"}
+
+
+def _error_type(exec_result: ExecutionResult) -> str:
+    """Name of the exception that made the code fail, ``""`` when there is none.
+
+    Read from the traceback: ``ExecutionResult.error`` holds the message only.
+
+    >>> _error_type(CodeInterpreterTool()("int('x')"))
+    'ValueError'
+    >>> _error_type(CodeInterpreterTool()("x = 1"))
+    ''
+    """
+    first_line_of_error = (exec_result.error or "").partition("\n")[0]
+    for line in reversed((exec_result.traceback or "").splitlines()):
+        qualified_name, _, message = line.partition(": ")
+        if first_line_of_error and message == first_line_of_error:
+            return qualified_name.rpartition(".")[-1]
+    return ""
 
 
 def create_loading_agent(

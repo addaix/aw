@@ -497,6 +497,11 @@ class ExtensionRouter:
         >>> router(ctx)  # .pdf from URL wins even though content is HTML
         '.pdf'
         >>>
+        >>> # With no priority extension, the first detected one is kept
+        >>> ctx = ExtensionContext('https://example.com/data.csv', b'PK\x03\x04')
+        >>> router(ctx)
+        '.csv'
+        >>>
         >>> # Customize content type mapping
         >>> router.content_type_map['.txt'] = 'text/x-log'
         >>>
@@ -550,6 +555,9 @@ class ExtensionRouter:
     ) -> str:
         """Detect extension from context.
 
+        A priority extension wins, whichever strategy finds it. With none, the first
+        strategy that answered wins; ``.bin`` means that no strategy did.
+
         Can be called with ExtensionContext or individual args.
         """
         # Support both context object and individual args
@@ -559,6 +567,9 @@ class ExtensionRouter:
             ctx = ExtensionContext(url, content, content_type, explicit_extension)
 
         result = self.router(ctx)
+        if result is None and isinstance(self.router, ConditionalRouter):
+            # No priority extension: keep the first ordinary answer
+            result = PriorityRouter(self.router.strategies)(ctx)
         return result if result else ".bin"
 
     def with_prepended_strategy(

@@ -37,7 +37,7 @@ df, metadata = load_for_cosmo("data.csv")
 # Use with cosmograph
 from cosmograph import cosmo
 
-params = metadata["preparing"]["metadata"]["validation_result"]["params"]
+params = metadata["steps"][-1]["metadata"]["validation_result"]["params"]
 cosmo(df, **params)
 ```
 
@@ -156,7 +156,7 @@ validate = info_dict_validator(compute_info, check_info)
 
 # Functional validation (try the purpose)
 def try_visualize(df):
-    return cosmograph.cosmo(df, points_x_by="x", points_y_by="y")
+    return cosmograph.cosmo(df, point_x_by="x", point_y_by="y")
 
 
 validate = functional_validator(try_visualize)
