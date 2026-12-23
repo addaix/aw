@@ -30,7 +30,7 @@ transformed_df = transformed_df.dropna(
 )
 """
 
-# The same two for the columns that a validator names (templates: ``columns``)
+# The same two for given columns (templates: ``columns``)
 _CONVERT_COLUMNS = """
 for col in {columns!r}:
     transformed_df[col] = pd.to_numeric(transformed_df[col], errors='coerce')
@@ -258,19 +258,21 @@ if len(numeric_cols) < 2:
 
         # What the validator says of a column by its name goes for any kind of column
         named = [
-            c for c in df.columns if re.search(rf"\b{re.escape(str(c))}\b", error_msg)
+            c
+            for c in df.columns
+            if re.search(rf"(?<!\w){re.escape(str(c))}(?!\w)", error_msg)
         ]
-        convert_named = drop_named_nulls = ""
-        if named:
-            convert_named = _CONVERT_COLUMNS.format(columns=named)
-            if "null" in error_msg.lower():
-                drop_named_nulls = _DROP_ROWS_WITH_NULLS.format(columns=named)
+        to_convert = named or list(
+            df.select_dtypes(exclude=["number", "object", "string", "category"]).columns
+        )
+        convert_others = _CONVERT_COLUMNS.format(columns=to_convert)
+        drop_named_nulls = _DROP_ROWS_WITH_NULLS.format(columns=named) if named else ""
 
         # Adjust based on error
         if "not numeric" in error_msg.lower():
             return f"""
 transformed_df = df.copy()
-{_CONVERT_NUMERIC_TEXT_COLUMNS}{convert_named}{_DROP_ROWS_WITH_NUMERIC_NULLS}"""
+{_CONVERT_NUMERIC_TEXT_COLUMNS}{convert_others}{_DROP_ROWS_WITH_NUMERIC_NULLS}"""
         elif "too few" in error_msg.lower() or "column" in error_msg.lower():
             return f"""
 import numpy as np

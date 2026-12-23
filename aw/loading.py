@@ -9,6 +9,7 @@ from typing import Any
 from collections.abc import MutableMapping
 
 from aw.base import StepConfig, Context
+from aw.routing import DEFAULT_MAGIC_BYTES_MAP
 from aw.tools import CodeInterpreterTool, ExecutionResult
 from aw.util import (
     FileSamplerTool,
@@ -18,6 +19,13 @@ from aw.util import (
     default_llm_factory,
 )
 from aw.validation import is_type, is_not_empty, all_validators
+
+
+#: The longer marks first: UTF-32's little-endian one begins with UTF-16's
+_BYTE_ORDER_MARKS = (
+    ("utf-32", (codecs.BOM_UTF32_LE, codecs.BOM_UTF32_BE)),
+    ("utf-16", (codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE)),
+)
 
 
 class LoadingAgent:
@@ -141,6 +149,8 @@ class LoadingAgent:
                     "attempts": attempts,
                     "num_attempts": attempt_num + 1,
                 }
+                if "encoding_errors='replace'" in code:
+                    metadata["encoding_errors"] = "replace"
                 if skipped_lines:
                     metadata["skipped_lines"] = skipped_lines
 
@@ -212,11 +222,10 @@ df = pd.{loader_func}({repr(uri)}{params_str})
         error_types = {a.get("error_type") for a in attempts}
 
         sample = file_info.get("sample_bytes", b"")
-        encoding = _encoding_other_than_utf_8(sample)
-        if "UnicodeDecodeError" in error_types and encoding:
-            params["encoding"] = encoding
-            sample_text = sample.decode(encoding, errors="ignore")
-            params |= infer_loader_params(extension, sample_text)
+        if "UnicodeDecodeError" in error_types:
+            decoding = _decoding_params(sample)
+            sample_text = sample.decode(decoding.get("encoding", "utf-8"), "ignore")
+            params |= infer_loader_params(extension, sample_text) | decoding
 
         params_str = ", ".join(f"{k}={repr(v)}" for k, v in params.items())
         if "ParserError" in error_types and loader_func == "read_csv":
@@ -233,17 +242,31 @@ df = pd.{loader_func}({repr(uri)}{params_str})
         return code
 
 
-def _encoding_other_than_utf_8(sample: bytes) -> str:
-    r"""The encoding to try on a text that is not UTF-8, ``""`` when it is no text.
+def _decoding_params(sample: bytes) -> dict[str, str]:
+    r"""How to read a text that is not all UTF-8; ``{}`` when it is no text.
 
-    >>> _encoding_other_than_utf_8('é'.encode('utf-16')), _encoding_other_than_utf_8(b'\xe9')
-    ('utf-16', 'latin-1')
-    >>> _encoding_other_than_utf_8(b'\x89PNG\x00\x00')
-    ''
+    >>> _decoding_params('é'.encode('utf-16')), _decoding_params(b'caf\xe9')
+    ({'encoding': 'utf-16'}, {'encoding': 'latin-1'})
+    >>> _decoding_params(b'\x89PNG\x00\x00'), _decoding_params(b'%PDF-1.5')
+    ({}, {})
+
+    When the sample is UTF-8 with accents, a bad byte further down is an accident:
+
+    >>> _decoding_params('Zoé'.encode())
+    {'encoding_errors': 'replace'}
     """
-    if sample.startswith((codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE)):
-        return "utf-16"
-    return "" if b"\0" in sample else "latin-1"
+    for encoding, marks in _BYTE_ORDER_MARKS:
+        if sample.startswith(marks):
+            return {"encoding": encoding}
+    is_markup = (".html", ".xml", ".svg")
+    formats = {m: e for m, e in DEFAULT_MAGIC_BYTES_MAP.items() if e not in is_markup}
+    if b"\0" in sample or sample.startswith(tuple(formats)):
+        return {}
+    try:
+        text = codecs.getincrementaldecoder("utf-8")().decode(sample)
+    except UnicodeDecodeError:
+        return {"encoding": "latin-1"}
+    return {"encoding": "latin-1"} if text.isascii() else {"encoding_errors": "replace"}
 
 
 def _error_type(exec_result: ExecutionResult) -> str:
