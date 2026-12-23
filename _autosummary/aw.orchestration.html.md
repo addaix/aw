@@ -191,5 +191,5 @@ Load and prepare data specifically for cosmograph visualization.
 ```pycon
 >>> df, meta = load_for_cosmo('data.csv')
 >>> from cosmograph import cosmo
->>> cosmo(df, **meta['preparing']['metadata']['validation_result']['params'])
+>>> cosmo(df, **meta['steps'][-1]['metadata']['validation_result']['params'])
 ```

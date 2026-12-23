@@ -15,7 +15,7 @@ that follow the AgenticStep protocol with ReAct pattern (Reason-Act-Observe).
 | [`Tool`](#aw.base.Tool)(\*args, \*\*kwargs)                        | Protocol for tools that agents can use.                               |
 | [`Validator`](#aw.base.Validator)(\*args, \*\*kwargs)                   | Protocol for validation functions.                                    |
 
-### *class* aw.base.AgenticStep(\*args, \*\*kwargs)
+### *class* aw.base.AgenticStep`ArtifactType`(\*args, \*\*kwargs)
 
 Bases: [`Protocol`](https://docs.python.org/3/library/typing.html#typing.Protocol)[`ArtifactType`]
 

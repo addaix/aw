@@ -258,6 +258,7 @@
 <span class="sd">Implements ReAct pattern with functional validation (try-the-purpose approach).</span>
 <span class="sd">"""</span>
 
+<span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Callable</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">MutableMapping</span>
 
@@ -265,6 +266,37 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">aw.tools</span><span class="w"> </span><span class="kn">import</span> <span class="n">CodeInterpreterTool</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">aw.util</span><span class="w"> </span><span class="kn">import</span> <span class="n">compute_dataframe_info</span><span class="p">,</span> <span class="n">default_llm_factory</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">aw.validation</span><span class="w"> </span><span class="kn">import</span> <span class="n">functional_validator</span>
+
+
+<span class="c1"># Generated-code snippet: text columns that hold numbers become numeric, the others</span>
+<span class="c1"># (names, labels, dates) are left as they are. A column holds numbers when more than</span>
+<span class="c1"># half of its non-null values parse as one; what does not parse becomes null. Categories</span>
+<span class="c1"># that are numbers already (codes, cluster ids) stay categories.</span>
+<span class="n">_CONVERT_NUMERIC_TEXT_COLUMNS</span> <span class="o">=</span> <span class="s2">"""</span>
+<span class="s2">for col in transformed_df.select_dtypes(include=['object', 'string', 'category']).columns:</span>
+<span class="s2">    categories = getattr(transformed_df[col].dtype, 'categories', None)</span>
+<span class="s2">    if categories is not None and pd.api.types.is_numeric_dtype(categories):</span>
+<span class="s2">        continue</span>
+<span class="s2">    as_numbers = pd.to_numeric(transformed_df[col], errors='coerce')</span>
+<span class="s2">    if as_numbers.notna().sum() * 2 &gt; transformed_df[col].notna().sum():</span>
+<span class="s2">        transformed_df[col] = as_numbers</span>
+<span class="s2">"""</span>
+
+<span class="c1"># Generated-code snippet: only a null in a numeric column costs a row.</span>
+<span class="n">_DROP_ROWS_WITH_NUMERIC_NULLS</span> <span class="o">=</span> <span class="s2">"""</span>
+<span class="s2">transformed_df = transformed_df.dropna(</span>
+<span class="s2">    subset=list(transformed_df.select_dtypes(include='number').columns)</span>
+<span class="s2">)</span>
+<span class="s2">"""</span>
+
+<span class="c1"># The same two for given columns (templates: ``columns``)</span>
+<span class="n">_CONVERT_COLUMNS</span> <span class="o">=</span> <span class="s2">"""</span>
+<span class="s2">for col in </span><span class="si">{columns!r}</span><span class="s2">:</span>
+<span class="s2">    transformed_df[col] = pd.to_numeric(transformed_df[col], errors='coerce')</span>
+<span class="s2">"""</span>
+<span class="n">_DROP_ROWS_WITH_NULLS</span> <span class="o">=</span> <span class="s2">"""</span>
+<span class="s2">transformed_df = transformed_df.dropna(subset=</span><span class="si">{columns!r}</span><span class="s2">)</span>
+<span class="s2">"""</span>
 
 
 <div class="viewcode-block" id="PreparationAgent">
@@ -400,8 +432,10 @@
 
                 <span class="k">return</span> <span class="n">transformed_df</span><span class="p">,</span> <span class="n">metadata</span>
 
-            <span class="c1"># Validation failed but code ran - update current_df and try again</span>
-            <span class="n">current_df</span> <span class="o">=</span> <span class="n">transformed_df</span>
+            <span class="c1"># Validation failed but code ran - build on the result, unless it lost</span>
+            <span class="c1"># every row: nothing can be prepared from an empty table</span>
+            <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">transformed_df</span><span class="p">):</span>
+                <span class="n">current_df</span> <span class="o">=</span> <span class="n">transformed_df</span>
 
         <span class="c1"># Max retries exceeded</span>
         <span class="k">return</span> <span class="n">current_df</span><span class="p">,</span> <span class="p">{</span>
@@ -465,23 +499,16 @@
 <span class="s2">"""</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="c1"># Need to create or convert numeric columns</span>
-            <span class="k">return</span> <span class="s2">"""</span>
+            <span class="k">return</span> <span class="sa">f</span><span class="s2">"""</span>
 <span class="s2">import numpy as np</span>
 <span class="s2">transformed_df = df.copy()</span>
-
-<span class="s2"># Try to convert object columns to numeric</span>
-<span class="s2">for col in transformed_df.select_dtypes(include='object').columns:</span>
-<span class="s2">    transformed_df[col] = pd.to_numeric(transformed_df[col], errors='coerce')</span>
-
-<span class="s2"># If still no numeric columns, create indices</span>
+<span class="si">{</span><span class="n">_CONVERT_NUMERIC_TEXT_COLUMNS</span><span class="si">}</span>
+<span class="s2"># If still too few numeric columns, create coordinates</span>
 <span class="s2">numeric_cols = transformed_df.select_dtypes(include='number').columns</span>
 <span class="s2">if len(numeric_cols) &lt; 2:</span>
 <span class="s2">    transformed_df['_x'] = np.arange(len(transformed_df))</span>
 <span class="s2">    transformed_df['_y'] = np.random.randn(len(transformed_df))</span>
-
-<span class="s2"># Drop nulls</span>
-<span class="s2">transformed_df = transformed_df.dropna()</span>
-<span class="s2">"""</span>
+<span class="si">{</span><span class="n">_DROP_ROWS_WITH_NUMERIC_NULLS</span><span class="si">}</span><span class="s2">"""</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_generate_retry_transformation</span><span class="p">(</span>
         <span class="bp">self</span><span class="p">,</span> <span class="n">df</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">initial_info</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">attempts</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">]</span>
@@ -493,31 +520,34 @@
         <span class="n">error_info</span> <span class="o">=</span> <span class="n">last_validation</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"info"</span><span class="p">,</span> <span class="p">{})</span>
         <span class="n">error_msg</span> <span class="o">=</span> <span class="n">error_info</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"error"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span>
 
+        <span class="c1"># What the validator says of a column by its name goes for any kind of column</span>
+        <span class="n">named</span> <span class="o">=</span> <span class="p">[</span>
+            <span class="n">c</span>
+            <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">df</span><span class="o">.</span><span class="n">columns</span>
+            <span class="k">if</span> <span class="n">re</span><span class="o">.</span><span class="n">search</span><span class="p">(</span><span class="sa">rf</span><span class="s2">"(?&lt;!\w)</span><span class="si">{</span><span class="n">re</span><span class="o">.</span><span class="n">escape</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">c</span><span class="p">))</span><span class="si">}</span><span class="s2">(?!\w)"</span><span class="p">,</span> <span class="n">error_msg</span><span class="p">)</span>
+        <span class="p">]</span>
+        <span class="n">to_convert</span> <span class="o">=</span> <span class="n">named</span> <span class="ow">or</span> <span class="nb">list</span><span class="p">(</span>
+            <span class="n">df</span><span class="o">.</span><span class="n">select_dtypes</span><span class="p">(</span><span class="n">exclude</span><span class="o">=</span><span class="p">[</span><span class="s2">"number"</span><span class="p">,</span> <span class="s2">"object"</span><span class="p">,</span> <span class="s2">"string"</span><span class="p">,</span> <span class="s2">"category"</span><span class="p">])</span><span class="o">.</span><span class="n">columns</span>
+        <span class="p">)</span>
+        <span class="n">convert_others</span> <span class="o">=</span> <span class="n">_CONVERT_COLUMNS</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">columns</span><span class="o">=</span><span class="n">to_convert</span><span class="p">)</span>
+        <span class="n">drop_named_nulls</span> <span class="o">=</span> <span class="n">_DROP_ROWS_WITH_NULLS</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">columns</span><span class="o">=</span><span class="n">named</span><span class="p">)</span> <span class="k">if</span> <span class="n">named</span> <span class="k">else</span> <span class="s2">""</span>
+
         <span class="c1"># Adjust based on error</span>
         <span class="k">if</span> <span class="s2">"not numeric"</span> <span class="ow">in</span> <span class="n">error_msg</span><span class="o">.</span><span class="n">lower</span><span class="p">():</span>
-            <span class="k">return</span> <span class="s2">"""</span>
-<span class="s2">import numpy as np</span>
+            <span class="k">return</span> <span class="sa">f</span><span class="s2">"""</span>
 <span class="s2">transformed_df = df.copy()</span>
-<span class="s2"># More aggressive numeric conversion</span>
-<span class="s2">for col in transformed_df.columns:</span>
-<span class="s2">    try:</span>
-<span class="s2">        transformed_df[col] = pd.to_numeric(transformed_df[col], errors='coerce')</span>
-<span class="s2">    except:</span>
-<span class="s2">        pass</span>
-<span class="s2">transformed_df = transformed_df.dropna()</span>
-<span class="s2">"""</span>
+<span class="si">{</span><span class="n">_CONVERT_NUMERIC_TEXT_COLUMNS</span><span class="si">}{</span><span class="n">convert_others</span><span class="si">}{</span><span class="n">_DROP_ROWS_WITH_NUMERIC_NULLS</span><span class="si">}</span><span class="s2">"""</span>
         <span class="k">elif</span> <span class="s2">"too few"</span> <span class="ow">in</span> <span class="n">error_msg</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="ow">or</span> <span class="s2">"column"</span> <span class="ow">in</span> <span class="n">error_msg</span><span class="o">.</span><span class="n">lower</span><span class="p">():</span>
-            <span class="k">return</span> <span class="s2">"""</span>
+            <span class="k">return</span> <span class="sa">f</span><span class="s2">"""</span>
 <span class="s2">import numpy as np</span>
 <span class="s2">transformed_df = df.copy()</span>
 <span class="s2"># Ensure we have enough numeric columns</span>
 <span class="s2">numeric_cols = list(transformed_df.select_dtypes(include='number').columns)</span>
 <span class="s2">while len(numeric_cols) &lt; 2:</span>
-<span class="s2">    new_col = f'_generated_{len(numeric_cols)}'</span>
+<span class="s2">    new_col = '_generated_' + str(len(numeric_cols))</span>
 <span class="s2">    transformed_df[new_col] = np.random.randn(len(transformed_df))</span>
 <span class="s2">    numeric_cols.append(new_col)</span>
-<span class="s2">transformed_df = transformed_df.dropna()</span>
-<span class="s2">"""</span>
+<span class="si">{</span><span class="n">_DROP_ROWS_WITH_NUMERIC_NULLS</span><span class="si">}{</span><span class="n">drop_named_nulls</span><span class="si">}</span><span class="s2">"""</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="c1"># Generic retry - more aggressive cleaning</span>
             <span class="k">return</span> <span class="s2">"""</span>
@@ -589,7 +619,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=f2ffa296"></script>
+</div><script src="../../_static/documentation_options.js?v=5bbfd6f0"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

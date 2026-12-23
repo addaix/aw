@@ -21,7 +21,7 @@ Key Features:
 >>> from aw import load_for_cosmo
 >>> df, metadata = load_for_cosmo('data.csv')
 >>> from cosmograph import cosmo
->>> params = metadata['preparing']['metadata']['validation_result']['params']
+>>> params = metadata['steps'][-1]['metadata']['validation_result']['params']
 >>> cosmo(df, **params)
 ```
 
@@ -120,7 +120,7 @@ to any specific framework.
 'LoadingAgent'
 ```
 
-### *class* aw.AgenticStep(\*args, \*\*kwargs)
+### *class* aw.AgenticStep`ArtifactType`(\*args, \*\*kwargs)
 
 Bases: [`Protocol`](https://docs.python.org/3/library/typing.html#typing.Protocol)[`ArtifactType`]
 
@@ -616,7 +616,7 @@ Does not require cosmograph to be installed.
 * **Return type:**
   [`Callable`](https://docs.python.org/3/library/typing.html#typing.Callable)
 
-### aw.claude_skill_from_spec(spec, , name=None, description=None, extra_tools=None, disable_model_invocation=False)
+### aw.claude_skill_from_spec(spec, `*`, name=None, description=None, extra_tools=None, disable_model_invocation=False)
 
 Render a Claude Code SKILL.md string from an [`AgentSpec`](#aw.AgentSpec).
 
@@ -825,7 +825,7 @@ Factory function to create a preparation agent.
 ... )
 ```
 
-### aw.crewai_yaml_from_spec(spec, , name=None, role=None, goal=None, backstory=None)
+### aw.crewai_yaml_from_spec(spec, `*`, name=None, role=None, goal=None, backstory=None)
 
 Render a CrewAI agent config dict from an [`AgentSpec`](#aw.AgentSpec).
 
@@ -904,7 +904,7 @@ intended to be used (e.g., try to visualize the data, try to train a model).
 
 ```pycon
 >>> def try_cosmo(df):
-...     return cosmograph.cosmo(df, points_x_by='x', points_y_by='y')
+...     return cosmograph.cosmo(df, point_x_by='x', point_y_by='y')
 >>> validate = functional_validator(try_cosmo)
 >>> validate(df)
 ```
@@ -993,9 +993,10 @@ Infer parameters for pandas loader based on file characteristics.
 ### Example
 
 ```pycon
->>> params = infer_loader_params('.csv', 'a,b,c\n1,2,3')
->>> params.get('sep')
-','
+>>> infer_loader_params('.csv', 'a;b;c\n1;2;3')
+{'sep': ';'}
+>>> infer_loader_params('.csv', 'a,b,c\n1,2,3')  # the loader's default
+{}
 ```
 
 ### aw.info_dict_validator(compute_info, check_info)
@@ -1088,10 +1089,10 @@ Load and prepare data specifically for cosmograph visualization.
 ```pycon
 >>> df, meta = load_for_cosmo('data.csv')
 >>> from cosmograph import cosmo
->>> cosmo(df, **meta['preparing']['metadata']['validation_result']['params'])
+>>> cosmo(df, **meta['steps'][-1]['metadata']['validation_result']['params'])
 ```
 
-### aw.openai_assistant_from_spec(spec, , name=None, model='gpt-4')
+### aw.openai_assistant_from_spec(spec, `*`, name=None, model='gpt-4')
 
 Render an OpenAI Assistant-style config dict from an [`AgentSpec`](#aw.AgentSpec).
 

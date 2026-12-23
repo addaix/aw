@@ -10,7 +10,7 @@ that can translate natural language task descriptions into executable Python cod
 | [`make_code_generator`](#aw.func_calling.make_code_generator)([template, code_schema, ...])   | Create a code generation function from a template and schema.     |
 | [`task_to_function`](#aw.func_calling.task_to_function)(task[, output_schema, ...])        | End-to-end: Convert a task description to an executable function. |
 
-### aw.func_calling.extract_function_from_code(code_str_for_func, , make_picklable=False, strict=True, verbose=True)
+### aw.func_calling.extract_function_from_code(code_str_for_func, `*`, make_picklable=False, strict=True, verbose=True)
 
 Extract a function from a string of Python code.
 

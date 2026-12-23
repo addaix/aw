@@ -449,6 +449,11 @@ but every component is visible and customizable.</p>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">router</span><span class="p">(</span><span class="n">ctx</span><span class="p">)</span>  <span class="c1"># .pdf from URL wins even though content is HTML</span>
 <span class="go">'.pdf'</span>
 <span class="gp">&gt;&gt;&gt;</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="c1"># With no priority extension, the first detected one is kept</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">ctx</span> <span class="o">=</span> <span class="n">ExtensionContext</span><span class="p">(</span><span class="s1">'https://example.com/data.csv'</span><span class="p">,</span> <span class="sa">b</span><span class="s1">'PK'</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">router</span><span class="p">(</span><span class="n">ctx</span><span class="p">)</span>
+<span class="go">'.csv'</span>
+<span class="gp">&gt;&gt;&gt;</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="c1"># Customize content type mapping</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">router</span><span class="o">.</span><span class="n">content_type_map</span><span class="p">[</span><span class="s1">'.txt'</span><span class="p">]</span> <span class="o">=</span> <span class="s1">'text/x-log'</span>
 <span class="gp">&gt;&gt;&gt;</span>
@@ -776,7 +781,7 @@ Users can create custom detectors with different mappings.</p>
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=f2ffa296"></script>
+</div><script src="../_static/documentation_options.js?v=5bbfd6f0"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

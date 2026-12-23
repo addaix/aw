@@ -39,7 +39,7 @@ before attempting to load it.
 '.csv'
 ```
 
-### aw.util.claude_desktop_config(key_path='mcpServers', , config_dir=None)
+### aw.util.claude_desktop_config(key_path='mcpServers', `*`, config_dir=None)
 
 Get a FileStore interface to Claude Desktop’s configuration.
 
@@ -203,7 +203,8 @@ Infer parameters for pandas loader based on file characteristics.
 ### Example
 
 ```pycon
->>> params = infer_loader_params('.csv', 'a,b,c\n1,2,3')
->>> params.get('sep')
-','
+>>> infer_loader_params('.csv', 'a;b;c\n1;2;3')
+{'sep': ';'}
+>>> infer_loader_params('.csv', 'a,b,c\n1,2,3')  # the loader's default
+{}
 ```

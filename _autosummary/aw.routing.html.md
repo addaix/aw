@@ -160,6 +160,11 @@ but every component is visible and customizable.
 >>> router(ctx)  # .pdf from URL wins even though content is HTML
 '.pdf'
 >>>
+>>> # With no priority extension, the first detected one is kept
+>>> ctx = ExtensionContext('https://example.com/data.csv', b'PK')
+>>> router(ctx)
+'.csv'
+>>>
 >>> # Customize content type mapping
 >>> router.content_type_map['.txt'] = 'text/x-log'
 >>>

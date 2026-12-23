@@ -802,6 +802,11 @@
 <span class="sd">        &gt;&gt;&gt; router(ctx)  # .pdf from URL wins even though content is HTML</span>
 <span class="sd">        '.pdf'</span>
 <span class="sd">        &gt;&gt;&gt;</span>
+<span class="sd">        &gt;&gt;&gt; # With no priority extension, the first detected one is kept</span>
+<span class="sd">        &gt;&gt;&gt; ctx = ExtensionContext('https://example.com/data.csv', b'PK\x03\x04')</span>
+<span class="sd">        &gt;&gt;&gt; router(ctx)</span>
+<span class="sd">        '.csv'</span>
+<span class="sd">        &gt;&gt;&gt;</span>
 <span class="sd">        &gt;&gt;&gt; # Customize content type mapping</span>
 <span class="sd">        &gt;&gt;&gt; router.content_type_map['.txt'] = 'text/x-log'</span>
 <span class="sd">        &gt;&gt;&gt;</span>
@@ -855,6 +860,9 @@
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Detect extension from context.</span>
 
+<span class="sd">        A priority extension wins, whichever strategy finds it. With none, the first</span>
+<span class="sd">        strategy that answered wins; ``.bin`` means that no strategy did.</span>
+
 <span class="sd">        Can be called with ExtensionContext or individual args.</span>
 <span class="sd">        """</span>
         <span class="c1"># Support both context object and individual args</span>
@@ -864,6 +872,9 @@
             <span class="n">ctx</span> <span class="o">=</span> <span class="n">ExtensionContext</span><span class="p">(</span><span class="n">url</span><span class="p">,</span> <span class="n">content</span><span class="p">,</span> <span class="n">content_type</span><span class="p">,</span> <span class="n">explicit_extension</span><span class="p">)</span>
 
         <span class="n">result</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">router</span><span class="p">(</span><span class="n">ctx</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">result</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="nb">isinstance</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">router</span><span class="p">,</span> <span class="n">ConditionalRouter</span><span class="p">):</span>
+            <span class="c1"># No priority extension: keep the first ordinary answer</span>
+            <span class="n">result</span> <span class="o">=</span> <span class="n">PriorityRouter</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">router</span><span class="o">.</span><span class="n">strategies</span><span class="p">)(</span><span class="n">ctx</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">result</span> <span class="k">if</span> <span class="n">result</span> <span class="k">else</span> <span class="s2">".bin"</span>
 
 <div class="viewcode-block" id="ExtensionRouter.with_prepended_strategy">
@@ -928,7 +939,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=f2ffa296"></script>
+</div><script src="../../_static/documentation_options.js?v=5bbfd6f0"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

@@ -526,7 +526,7 @@ Returns True to continue, False to abort</p>
 <p class="rubric">Example</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">df</span><span class="p">,</span> <span class="n">meta</span> <span class="o">=</span> <span class="n">load_for_cosmo</span><span class="p">(</span><span class="s1">'data.csv'</span><span class="p">)</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">cosmograph</span><span class="w"> </span><span class="kn">import</span> <span class="n">cosmo</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">cosmo</span><span class="p">(</span><span class="n">df</span><span class="p">,</span> <span class="o">**</span><span class="n">meta</span><span class="p">[</span><span class="s1">'preparing'</span><span class="p">][</span><span class="s1">'metadata'</span><span class="p">][</span><span class="s1">'validation_result'</span><span class="p">][</span><span class="s1">'params'</span><span class="p">])</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">cosmo</span><span class="p">(</span><span class="n">df</span><span class="p">,</span> <span class="o">**</span><span class="n">meta</span><span class="p">[</span><span class="s1">'steps'</span><span class="p">][</span><span class="o">-</span><span class="mi">1</span><span class="p">][</span><span class="s1">'metadata'</span><span class="p">][</span><span class="s1">'validation_result'</span><span class="p">][</span><span class="s1">'params'</span><span class="p">])</span>
 </pre></div>
 </div>
 </dd></dl>
@@ -612,7 +612,7 @@ Returns True to continue, False to abort</p>
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=f2ffa296"></script>
+</div><script src="../_static/documentation_options.js?v=5bbfd6f0"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

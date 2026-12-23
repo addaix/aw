@@ -83,7 +83,7 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 Normalized description of a validator.
 
-### aw.translators.claude_skill_from_spec(spec, , name=None, description=None, extra_tools=None, disable_model_invocation=False)
+### aw.translators.claude_skill_from_spec(spec, `*`, name=None, description=None, extra_tools=None, disable_model_invocation=False)
 
 Render a Claude Code SKILL.md string from an [`AgentSpec`](#aw.translators.AgentSpec).
 
@@ -103,7 +103,7 @@ True
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### aw.translators.crewai_yaml_from_spec(spec, , name=None, role=None, goal=None, backstory=None)
+### aw.translators.crewai_yaml_from_spec(spec, `*`, name=None, role=None, goal=None, backstory=None)
 
 Render a CrewAI agent config dict from an [`AgentSpec`](#aw.translators.AgentSpec).
 
@@ -138,7 +138,7 @@ to build a format-agnostic intermediate representation.
 True
 ```
 
-### aw.translators.openai_assistant_from_spec(spec, , name=None, model='gpt-4')
+### aw.translators.openai_assistant_from_spec(spec, `*`, name=None, model='gpt-4')
 
 Render an OpenAI Assistant-style config dict from an [`AgentSpec`](#aw.translators.AgentSpec).
 

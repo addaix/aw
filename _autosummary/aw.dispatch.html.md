@@ -83,7 +83,7 @@ True
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### aw.dispatch.ir_search(corpus='skills', , mode='lexical', k=10, discover=None)
+### aw.dispatch.ir_search(corpus='skills', `*`, mode='lexical', k=10, discover=None)
 
 A `search(query) -> [(name, score)]` over an `ir` corpus, copies collapsed.
 
@@ -106,7 +106,7 @@ The skill a corpus record stands for: `'branch-hygiene@priv'` -> `'branch-hygien
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### aw.dispatch.skills_dispatch_chain(, corpus='skills', mode='lexical', k=10, floor=0.0, rel_gap=0.75, adjudicate=None, discover=None)
+### aw.dispatch.skills_dispatch_chain(`*`, corpus='skills', mode='lexical', k=10, floor=0.0, rel_gap=0.75, adjudicate=None, discover=None)
 
 The ADR 0011 chain over the `ir` skills corpus, ready to call.
 

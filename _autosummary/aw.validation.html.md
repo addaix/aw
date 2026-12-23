@@ -72,7 +72,7 @@ intended to be used (e.g., try to visualize the data, try to train a model).
 
 ```pycon
 >>> def try_cosmo(df):
-...     return cosmograph.cosmo(df, points_x_by='x', points_y_by='y')
+...     return cosmograph.cosmo(df, point_x_by='x', point_y_by='y')
 >>> validate = functional_validator(try_cosmo)
 >>> validate(df)
 ```
