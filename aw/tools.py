@@ -1,7 +1,7 @@
 """Tools for executing code and other agent actions.
 
-Provides code execution capabilities with safe defaults and extensibility
-for robust backends like LangChain's CodeInterpreter.
+Runs code in this process by default; a backend that isolates it (a container, a
+service) is passed as an ``executor``.
 """
 
 from typing import Any, Callable
@@ -45,10 +45,12 @@ class ExecutionResult:
 
 
 class CodeInterpreterTool:
-    """Tool for executing Python code in a controlled environment.
+    """Tool for executing Python code, by default with exec() in this process.
 
-    Provides a safe default implementation using exec() with limited namespace,
-    and allows injection of more robust backends.
+    The default gives the code a short list of builtins and some modules that are already
+    imported. That is a convenience, not isolation: the code can import what this process
+    can, and act with its rights. For code you do not trust, pass an ``executor`` that
+    runs it elsewhere.
 
     Example:
         >>> tool = CodeInterpreterTool()
@@ -68,7 +70,8 @@ class CodeInterpreterTool:
         """Initialize code interpreter.
 
         Args:
-            allowed_modules: List of module names that can be imported
+            allowed_modules: Names of the modules the code finds already imported; it
+                can import others itself
             global_context: Additional globals to make available
             executor: Optional custom executor function for advanced backends
         """
@@ -135,7 +138,7 @@ class CodeInterpreterTool:
             sys.stdout = old_stdout
 
     def _build_safe_namespace(self) -> dict:
-        """Build a safe namespace with allowed modules."""
+        """The builtins and the imported modules that the code starts with."""
         namespace = {
             "__builtins__": {
                 # Include safe builtins
@@ -213,19 +216,47 @@ def _extract_imports(code: str) -> list[str]:
     return imports
 
 
-class SafeCodeInterpreter(CodeInterpreterTool):
-    """Extra-safe code interpreter with restricted operations.
+#: Modules that :class:`SafeCodeInterpreter` does not import for the code it runs.
+_REFUSED_MODULES = frozenset({"os", "sys", "subprocess", "socket", "urllib"})
 
-    Disallows file I/O, network access, and other potentially dangerous operations.
+
+def _import_unless_refused(name, globals=None, locals=None, fromlist=(), level=0):
+    """``__import__`` that raises ``ImportError`` for :data:`_REFUSED_MODULES`."""
+    if level == 0 and name.partition(".")[0] in _REFUSED_MODULES:
+        raise ImportError(f"SafeCodeInterpreter does not import {name!r}")
+    return __import__(name, globals, locals, fromlist, level)
+
+
+class SafeCodeInterpreter(CodeInterpreterTool):
+    """Code interpreter that refuses to import a few modules, against mistakes.
+
+    An import of ``os``, ``sys``, ``subprocess``, ``socket`` or ``urllib`` in the code
+    fails, and so does the little that compiled functions import on its behalf (some
+    unpickling, numpy's ``tofile``). Beyond the short list of builtins, which has no
+    ``open``, that is all it refuses: other modules are imported, and they can read files
+    or reach the network. It is not a sandbox. For code you do not trust, pass an
+    ``executor`` that runs it elsewhere (with an ``executor``, what is refused is up to
+    that executor).
+
+    >>> interpreter = SafeCodeInterpreter()
+    >>> interpreter("import math; print(math.floor(2.5))").output.strip()
+    '2'
+    >>> interpreter("import subprocess").error
+    "SafeCodeInterpreter does not import 'subprocess'"
     """
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
-        # Remove potentially dangerous modules
-        dangerous_modules = {"os", "sys", "subprocess", "socket", "urllib"}
         self.allowed_modules = [
-            m for m in self.allowed_modules if m not in dangerous_modules
+            name
+            for name in self.allowed_modules
+            if name.partition(".")[0] not in _REFUSED_MODULES
         ]
+
+    def _build_safe_namespace(self) -> dict:
+        namespace = super()._build_safe_namespace()
+        namespace["__builtins__"]["__import__"] = _import_unless_refused
+        return namespace
 
 
 def create_langchain_executor() -> Callable[[str, dict], ExecutionResult]:

@@ -7,7 +7,7 @@ Key Features:
 - AgenticStep protocol for building modular agents
 - ReAct pattern (Reason-Act-Observe) with retry logic
 - Three validation flavors: schema, info-dict, and functional
-- Code execution with safe defaults and extensibility
+- Code execution, in this process by default or through an ``executor`` you pass
 - Loading and Preparation agents for data workflows
 - Cosmograph-specific validators and utilities
 - Orchestration for chaining multiple steps

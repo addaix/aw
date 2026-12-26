@@ -22,10 +22,10 @@ I've implemented a comprehensive AI agent package for data preparation called `a
    - Common building blocks (is_type, is_not_empty, has_attributes)
 
 3. **`aw/tools.py`** - Code execution and tools
-   - `CodeInterpreterTool` with safe exec() default
+   - `CodeInterpreterTool`: exec() in this process by default, not isolated
    - Extensibility for LangChain and DSPy backends
    - `ExecutionResult` dataclass for structured results
-   - Safe namespace with allowed modules
+   - A namespace with a short list of builtins and some modules already imported
 
 4. **`aw/utils.py`** - Helper utilities
    - `FileSamplerTool` for analyzing files before loading
@@ -107,7 +107,7 @@ Each agent follows: Reason → Act → Observe → Validate → Repeat/Finish
 
 ### 4. Code Execution
 
-Safe defaults with exec(), extensible to LangChain/DSPy
+exec() in this process by default (not isolated), extensible to LangChain/DSPy
 
 ### 5. Orchestration
 
@@ -139,7 +139,7 @@ cosmo(df, **params)
 1. **Abstraction over Implementation**: Can use simple strings or inject custom functions
 2. **Functional Validation**: Validates by trying the actual purpose (not just structure)
 3. **Context as Mapping**: Follows Python's ABC patterns
-4. **Extensible Tools**: Safe defaults, robust backends available
+4. **Extensible Tools**: A simple default, other backends through an `executor`
 5. **Modular Agents**: Each agent is independent, can be used alone or in workflows
 6. **Rich Metadata**: Every step records attempts, errors, validations
 
