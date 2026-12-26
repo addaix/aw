@@ -271,7 +271,7 @@ data for various purposes (e.g., visualization with cosmograph).</p>
 <li><p>AgenticStep protocol for building modular agents</p></li>
 <li><p>ReAct pattern (Reason-Act-Observe) with retry logic</p></li>
 <li><p>Three validation flavors: schema, info-dict, and functional</p></li>
-<li><p>Code execution with safe defaults and extensibility</p></li>
+<li><p>Code execution, in this process by default or through an <code class="docutils literal notranslate"><span class="pre">executor</span></code> you pass</p></li>
 <li><p>Loading and Preparation agents for data workflows</p></li>
 <li><p>Cosmograph-specific validators and utilities</p></li>
 <li><p>Orchestration for chaining multiple steps</p></li>
@@ -447,10 +447,10 @@ data for various purposes (e.g., visualization with cosmograph).</p>
 <td><p>Context for sharing state and artifacts between agentic steps.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#aw.CodeInterpreterTool" title="aw.CodeInterpreterTool"><code class="xref py py-obj docutils literal notranslate"><span class="pre">CodeInterpreterTool</span></code></a>([allowed_modules, ...])</p></td>
-<td><p>Tool for executing Python code in a controlled environment.</p></td>
+<td><p>Tool for executing Python code, by default with exec() in this process.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#aw.SafeCodeInterpreter" title="aw.SafeCodeInterpreter"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SafeCodeInterpreter</span></code></a>(**kwargs)</p></td>
-<td><p>Extra-safe code interpreter with restricted operations.</p></td>
+<td><p>Code interpreter that refuses to import a few modules, against mistakes.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#aw.ExecutionResult" title="aw.ExecutionResult"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ExecutionResult</span></code></a>(success[, output, error, ...])</p></td>
 <td><p>Result of code execution.</p></td>
@@ -622,9 +622,11 @@ context/artifact passing between steps.</p>
 <dt class="sig sig-object py" id="aw.CodeInterpreterTool">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">aw.</span></span><span class="sig-name descname"><span class="pre">CodeInterpreterTool</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">allowed_modules</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">global_context</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">executor</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/aw/tools.html#CodeInterpreterTool"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#aw.CodeInterpreterTool" title="Link to this definition">¶</a></dt>
 <dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
-<p>Tool for executing Python code in a controlled environment.</p>
-<p>Provides a safe default implementation using exec() with limited namespace,
-and allows injection of more robust backends.</p>
+<p>Tool for executing Python code, by default with exec() in this process.</p>
+<p>The default gives the code a short list of builtins and some modules that are already
+imported. That is a convenience, not isolation: the code can import what this process
+can, and act with its rights. For code you do not trust, pass an <code class="docutils literal notranslate"><span class="pre">executor</span></code> that
+runs it elsewhere.</p>
 <p class="rubric">Example</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">tool</span> <span class="o">=</span> <span class="n">CodeInterpreterTool</span><span class="p">()</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">result</span> <span class="o">=</span> <span class="n">tool</span><span class="p">(</span><span class="s2">"x = 5; y = x * 2; print(y)"</span><span class="p">)</span>
@@ -913,8 +915,21 @@ Returns True to continue, False to abort</p>
 <dt class="sig sig-object py" id="aw.SafeCodeInterpreter">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">aw.</span></span><span class="sig-name descname"><span class="pre">SafeCodeInterpreter</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/aw/tools.html#SafeCodeInterpreter"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#aw.SafeCodeInterpreter" title="Link to this definition">¶</a></dt>
 <dd><p>Bases: <a class="reference internal" href="aw.tools.html#aw.tools.CodeInterpreterTool" title="aw.tools.CodeInterpreterTool"><code class="xref py py-class docutils literal notranslate"><span class="pre">CodeInterpreterTool</span></code></a></p>
-<p>Extra-safe code interpreter with restricted operations.</p>
-<p>Disallows file I/O, network access, and other potentially dangerous operations.</p>
+<p>Code interpreter that refuses to import a few modules, against mistakes.</p>
+<p>An import of <code class="docutils literal notranslate"><span class="pre">os</span></code>, <code class="docutils literal notranslate"><span class="pre">sys</span></code>, <code class="docutils literal notranslate"><span class="pre">subprocess</span></code>, <code class="docutils literal notranslate"><span class="pre">socket</span></code> or <code class="docutils literal notranslate"><span class="pre">urllib</span></code> in the code
+fails, and so does the little that compiled functions import on its behalf (some
+unpickling, numpy’s <code class="docutils literal notranslate"><span class="pre">tofile</span></code>). Beyond the short list of builtins, which has no
+<code class="docutils literal notranslate"><span class="pre">open</span></code>, that is all it refuses: other modules are imported, and they can read files
+or reach the network. It is not a sandbox. For code you do not trust, pass an
+<code class="docutils literal notranslate"><span class="pre">executor</span></code> that runs it elsewhere (with an <code class="docutils literal notranslate"><span class="pre">executor</span></code>, what is refused is up to
+that executor).</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">interpreter</span> <span class="o">=</span> <span class="n">SafeCodeInterpreter</span><span class="p">()</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">interpreter</span><span class="p">(</span><span class="s2">"import math; print(math.floor(2.5))"</span><span class="p">)</span><span class="o">.</span><span class="n">output</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+<span class="go">'2'</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">interpreter</span><span class="p">(</span><span class="s2">"import subprocess"</span><span class="p">)</span><span class="o">.</span><span class="n">error</span>
+<span class="go">"SafeCodeInterpreter does not import 'subprocess'"</span>
+</pre></div>
+</div>
 </dd></dl>
 
 <dl class="py class">
@@ -2232,7 +2247,7 @@ YAML-serializable config dicts</p>
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=5bbfd6f0"></script>
+</div><script src="../_static/documentation_options.js?v=7b0e4c1b"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

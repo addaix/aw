@@ -21,7 +21,7 @@
 - [aw.translators](_autosummary/aw.translators.html.md): Translators from aw agent specifications to other agent formats.
 - [aw.util](_autosummary/aw.util.html.md): Utility tools and helper functions for agents.
 - [aw.validation](_autosummary/aw.validation.html.md): Validation system supporting three flavors: schema, info-dict, and functional.
-- [About this build](about-this-build.html.md): This documentation was built on 2026-12-23 18:04 UTC from commit 6206789 on branch main, for aw 0.1....
+- [About this build](about-this-build.html.md): This documentation was built on 2026-12-26 03:29 UTC from commit 2fdbfc1 on branch main, for aw 0.1....
 
 ## Optional
 

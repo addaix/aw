@@ -1,4 +1,4 @@
-> built 2026-12-23 18:04 UTC from 6206789 (main) · aw 0.1.15. Details: build_info.json
+> built 2026-12-26 03:29 UTC from 2fdbfc1 (main) · aw 0.1.16. Details: build_info.json
 
 # index.html.md
 
@@ -93,7 +93,7 @@ else:
 - **AgenticStep Protocol**: Build modular agents that follow a consistent interface
 - **ReAct Pattern**: Reason-Act-Observe loops with automatic retry logic
 - **Three Validation Flavors**: Schema-based, info-dict based, and functional validation
-- **Code Execution**: Safe defaults with extensibility for robust backends (LangChain, DSPy)
+- **Code Execution**: In this process by default (not isolated), or through an `executor` you pass
 - **Loading Agent**: Automatically loads data from various sources into pandas DataFrames
 - **Preparation Agent**: Transforms data to meet target requirements
 - **Cosmograph Support**: Specialized validators for cosmograph visualization
@@ -196,17 +196,17 @@ step_config = StepConfig(
 
 #### CodeInterpreterTool
 
-Safe code execution with extensibility:
+Code execution, in this process unless you pass an `executor`. The default is a convenience, not isolation: for code you do not trust, pass an `executor` that runs it elsewhere. `SafeCodeInterpreter` also refuses to import `os`, `sys`, `subprocess`, `socket` and `urllib`; it is not a sandbox either.
 
 ```python
 from aw import CodeInterpreterTool
 
-# Default (safe exec)
+# Default: exec() with a short list of builtins
 tool = CodeInterpreterTool()
 result = tool("x = 5; y = x * 2; print(y)")
 print(result.output)  # "10"
 
-# With LangChain backend
+# With LangChain's REPL (which does not isolate the code either)
 from aw import create_langchain_executor
 
 tool = CodeInterpreterTool(executor=create_langchain_executor())
@@ -425,7 +425,7 @@ Key Features:
 - AgenticStep protocol for building modular agents
 - ReAct pattern (Reason-Act-Observe) with retry logic
 - Three validation flavors: schema, info-dict, and functional
-- Code execution with safe defaults and extensibility
+- Code execution, in this process by default or through an `executor` you pass
 - Loading and Preparation agents for data workflows
 - Cosmograph-specific validators and utilities
 - Orchestration for chaining multiple steps
@@ -497,24 +497,24 @@ Architecture:
 
 ### Classes
 
-| [`AgenticStep`](_autosummary/aw.html.md#aw.AgenticStep)(\*args, \*\*kwargs)                   | Protocol defining the interface for any agentic step in a workflow.   |
-|----------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------|
-| [`Validator`](_autosummary/aw.html.md#aw.Validator)(\*args, \*\*kwargs)                     | Protocol for validation functions.                                    |
-| [`Tool`](_autosummary/aw.html.md#aw.Tool)(\*args, \*\*kwargs)                          | Protocol for tools that agents can use.                               |
-| [`StepConfig`](_autosummary/aw.html.md#aw.StepConfig)([llm, validator, tools, ...])          | Configuration for an AgenticStep.                                     |
-| [`GlobalConfig`](_autosummary/aw.html.md#aw.GlobalConfig)([llm, max_retries, human_in_loop])   | Global configuration with cascading defaults.                         |
-| [`Context`](_autosummary/aw.html.md#aw.Context)([initial_data])                           | Context for sharing state and artifacts between agentic steps.        |
-| [`CodeInterpreterTool`](_autosummary/aw.html.md#aw.CodeInterpreterTool)([allowed_modules, ...])       | Tool for executing Python code in a controlled environment.           |
-| [`SafeCodeInterpreter`](_autosummary/aw.html.md#aw.SafeCodeInterpreter)(\*\*kwargs)                   | Extra-safe code interpreter with restricted operations.               |
-| [`ExecutionResult`](_autosummary/aw.html.md#aw.ExecutionResult)(success[, output, error, ...])    | Result of code execution.                                             |
-| [`FileSamplerTool`](_autosummary/aw.html.md#aw.FileSamplerTool)([sample_size])                    | Tool to sample and analyze file metadata and content.                 |
-| [`LoadingAgent`](_autosummary/aw.html.md#aw.LoadingAgent)([config])                            | Agent that loads data from various sources into pandas DataFrames.    |
-| [`PreparationAgent`](_autosummary/aw.html.md#aw.PreparationAgent)([config, target, ...])           | Agent that prepares data to meet target requirements.                 |
-| [`AgenticWorkflow`](_autosummary/aw.html.md#aw.AgenticWorkflow)([context])                        | Orchestrates a chain of agentic steps.                                |
-| [`InteractiveWorkflow`](_autosummary/aw.html.md#aw.InteractiveWorkflow)([context])                    | Workflow with human-in-the-loop capabilities.                         |
-| [`AgentSpec`](_autosummary/aw.html.md#aw.AgentSpec)(name[, description, instructions, ...]) | Normalized, format-agnostic description of an aw agent.               |
-| [`ToolSpec`](_autosummary/aw.html.md#aw.ToolSpec)(name[, description, parameters, source]) | Normalized description of a tool.                                     |
-| [`ValidatorSpec`](_autosummary/aw.html.md#aw.ValidatorSpec)(name[, description, checks])        | Normalized description of a validator.                                |
+| [`AgenticStep`](_autosummary/aw.html.md#aw.AgenticStep)(\*args, \*\*kwargs)                   | Protocol defining the interface for any agentic step in a workflow.      |
+|----------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------|
+| [`Validator`](_autosummary/aw.html.md#aw.Validator)(\*args, \*\*kwargs)                     | Protocol for validation functions.                                       |
+| [`Tool`](_autosummary/aw.html.md#aw.Tool)(\*args, \*\*kwargs)                          | Protocol for tools that agents can use.                                  |
+| [`StepConfig`](_autosummary/aw.html.md#aw.StepConfig)([llm, validator, tools, ...])          | Configuration for an AgenticStep.                                        |
+| [`GlobalConfig`](_autosummary/aw.html.md#aw.GlobalConfig)([llm, max_retries, human_in_loop])   | Global configuration with cascading defaults.                            |
+| [`Context`](_autosummary/aw.html.md#aw.Context)([initial_data])                           | Context for sharing state and artifacts between agentic steps.           |
+| [`CodeInterpreterTool`](_autosummary/aw.html.md#aw.CodeInterpreterTool)([allowed_modules, ...])       | Tool for executing Python code, by default with exec() in this process.  |
+| [`SafeCodeInterpreter`](_autosummary/aw.html.md#aw.SafeCodeInterpreter)(\*\*kwargs)                   | Code interpreter that refuses to import a few modules, against mistakes. |
+| [`ExecutionResult`](_autosummary/aw.html.md#aw.ExecutionResult)(success[, output, error, ...])    | Result of code execution.                                                |
+| [`FileSamplerTool`](_autosummary/aw.html.md#aw.FileSamplerTool)([sample_size])                    | Tool to sample and analyze file metadata and content.                    |
+| [`LoadingAgent`](_autosummary/aw.html.md#aw.LoadingAgent)([config])                            | Agent that loads data from various sources into pandas DataFrames.       |
+| [`PreparationAgent`](_autosummary/aw.html.md#aw.PreparationAgent)([config, target, ...])           | Agent that prepares data to meet target requirements.                    |
+| [`AgenticWorkflow`](_autosummary/aw.html.md#aw.AgenticWorkflow)([context])                        | Orchestrates a chain of agentic steps.                                   |
+| [`InteractiveWorkflow`](_autosummary/aw.html.md#aw.InteractiveWorkflow)([context])                    | Workflow with human-in-the-loop capabilities.                            |
+| [`AgentSpec`](_autosummary/aw.html.md#aw.AgentSpec)(name[, description, instructions, ...]) | Normalized, format-agnostic description of an aw agent.                  |
+| [`ToolSpec`](_autosummary/aw.html.md#aw.ToolSpec)(name[, description, parameters, source]) | Normalized description of a tool.                                        |
+| [`ValidatorSpec`](_autosummary/aw.html.md#aw.ValidatorSpec)(name[, description, checks])        | Normalized description of a validator.                                   |
 
 ### *class* aw.AgentSpec(name, description='', instructions='', tools=list(), validators=list(), model='', max_retries=3, human_in_loop=False, source_class='', extra=dict())
 
@@ -627,10 +627,12 @@ Run workflow up to a specific step.
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
-Tool for executing Python code in a controlled environment.
+Tool for executing Python code, by default with exec() in this process.
 
-Provides a safe default implementation using exec() with limited namespace,
-and allows injection of more robust backends.
+The default gives the code a short list of builtins and some modules that are already
+imported. That is a convenience, not isolation: the code can import what this process
+can, and act with its rights. For code you do not trust, pass an `executor` that
+runs it elsewhere.
 
 ### Example
 
@@ -859,9 +861,23 @@ Execute preparation agent to transform data.
 
 Bases: [`CodeInterpreterTool`](_autosummary/aw.tools.html.md#aw.tools.CodeInterpreterTool)
 
-Extra-safe code interpreter with restricted operations.
+Code interpreter that refuses to import a few modules, against mistakes.
 
-Disallows file I/O, network access, and other potentially dangerous operations.
+An import of `os`, `sys`, `subprocess`, `socket` or `urllib` in the code
+fails, and so does the little that compiled functions import on its behalf (some
+unpickling, numpy’s `tofile`). Beyond the short list of builtins, which has no
+`open`, that is all it refuses: other modules are imported, and they can read files
+or reach the network. It is not a sandbox. For code you do not trust, pass an
+`executor` that runs it elsewhere (with an `executor`, what is refused is up to
+that executor).
+
+```pycon
+>>> interpreter = SafeCodeInterpreter()
+>>> interpreter("import math; print(math.floor(2.5))").output.strip()
+'2'
+>>> interpreter("import subprocess").error
+"SafeCodeInterpreter does not import 'subprocess'"
+```
 
 ### *class* aw.StepConfig(llm='gpt-4', validator=None, tools=list(), max_retries=3, human_in_loop=False)
 
@@ -2720,14 +2736,14 @@ Function makeing and calling
 
 ### Functions
 
-| [`extract_function_from_code`](_autosummary/aw.py_gen.html.md#aw.py_gen.extract_function_from_code)(code_str)              | Safely extract a function from a code string.                     |
-|----------------------------------------------------------------------------------------------------|-------------------------------------------------------------------|
-| [`make_code_generator`](_autosummary/aw.py_gen.html.md#aw.py_gen.make_code_generator)([template, code_schema, ...]) | Create a code generation function from a template and schema.     |
-| [`task_to_function`](_autosummary/aw.py_gen.html.md#aw.py_gen.task_to_function)(task[, output_schema, ...])      | End-to-end: Convert a task description to an executable function. |
+| [`extract_function_from_code`](_autosummary/aw.py_gen.html.md#aw.py_gen.extract_function_from_code)(code_str)              | Extract a function from a code string, by running it in this process.   |
+|----------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------|
+| [`make_code_generator`](_autosummary/aw.py_gen.html.md#aw.py_gen.make_code_generator)([template, code_schema, ...]) | Create a code generation function from a template and schema.           |
+| [`task_to_function`](_autosummary/aw.py_gen.html.md#aw.py_gen.task_to_function)(task[, output_schema, ...])      | End-to-end: Convert a task description to an executable function.       |
 
 ### aw.py_gen.extract_function_from_code(code_str)
 
-Safely extract a function from a code string.
+Extract a function from a code string, by running it in this process.
 
 * **Parameters:**
   **code_str** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – String containing a Python function definition
@@ -3167,8 +3183,8 @@ Factory for magic bytes based detection.
 
 Tools for executing code and other agent actions.
 
-Provides code execution capabilities with safe defaults and extensibility
-for robust backends like LangChain’s CodeInterpreter.
+Runs code in this process by default; a backend that isolates it (a container, a
+service) is passed as an `executor`.
 
 ### Functions
 
@@ -3178,19 +3194,21 @@ for robust backends like LangChain’s CodeInterpreter.
 
 ### Classes
 
-| [`CodeInterpreterTool`](_autosummary/aw.tools.html.md#aw.tools.CodeInterpreterTool)([allowed_modules, ...])    | Tool for executing Python code in a controlled environment.   |
-|-------------------------------------------------------------------------------------------------|---------------------------------------------------------------|
-| [`ExecutionResult`](_autosummary/aw.tools.html.md#aw.tools.ExecutionResult)(success[, output, error, ...]) | Result of code execution.                                     |
-| [`SafeCodeInterpreter`](_autosummary/aw.tools.html.md#aw.tools.SafeCodeInterpreter)(\*\*kwargs)                | Extra-safe code interpreter with restricted operations.       |
+| [`CodeInterpreterTool`](_autosummary/aw.tools.html.md#aw.tools.CodeInterpreterTool)([allowed_modules, ...])    | Tool for executing Python code, by default with exec() in this process.   |
+|-------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------|
+| [`ExecutionResult`](_autosummary/aw.tools.html.md#aw.tools.ExecutionResult)(success[, output, error, ...]) | Result of code execution.                                                 |
+| [`SafeCodeInterpreter`](_autosummary/aw.tools.html.md#aw.tools.SafeCodeInterpreter)(\*\*kwargs)                | Code interpreter that refuses to import a few modules, against mistakes.  |
 
 ### *class* aw.tools.CodeInterpreterTool(allowed_modules=None, global_context=None, executor=None)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
-Tool for executing Python code in a controlled environment.
+Tool for executing Python code, by default with exec() in this process.
 
-Provides a safe default implementation using exec() with limited namespace,
-and allows injection of more robust backends.
+The default gives the code a short list of builtins and some modules that are already
+imported. That is a convenience, not isolation: the code can import what this process
+can, and act with its rights. For code you do not trust, pass an `executor` that
+runs it elsewhere.
 
 ### Example
 
@@ -3237,9 +3255,23 @@ Local variables after execution
 
 Bases: [`CodeInterpreterTool`](_autosummary/aw.tools.html.md#aw.tools.CodeInterpreterTool)
 
-Extra-safe code interpreter with restricted operations.
+Code interpreter that refuses to import a few modules, against mistakes.
 
-Disallows file I/O, network access, and other potentially dangerous operations.
+An import of `os`, `sys`, `subprocess`, `socket` or `urllib` in the code
+fails, and so does the little that compiled functions import on its behalf (some
+unpickling, numpy’s `tofile`). Beyond the short list of builtins, which has no
+`open`, that is all it refuses: other modules are imported, and they can read files
+or reach the network. It is not a sandbox. For code you do not trust, pass an
+`executor` that runs it elsewhere (with an `executor`, what is refused is up to
+that executor).
+
+```pycon
+>>> interpreter = SafeCodeInterpreter()
+>>> interpreter("import math; print(math.floor(2.5))").output.strip()
+'2'
+>>> interpreter("import subprocess").error
+"SafeCodeInterpreter does not import 'subprocess'"
+```
 
 ### aw.tools.create_dspy_executor()
 
@@ -4002,7 +4034,7 @@ Create a validator from a schema (Pydantic, JSON Schema, etc.).
 
 # About this build
 
-This documentation was built on **2026-12-23 18:04 UTC** from commit 6206789 on branch main, for **aw 0.1.15** (from pyproject.toml).
+This documentation was built on **2026-12-26 03:29 UTC** from commit 2fdbfc1 on branch main, for **aw 0.1.16** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -4011,9 +4043,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 6206789636d22b6a108091235a03804c4f1c25a2 |
+| Commit              | 2fdbfc1bae8595368c7431f95230838b36bfe2ad |
 | Branch              | main                                     |
-| Tags at this commit | 0.1.15                                   |
+| Tags at this commit | 0.1.16                                   |
 | Working tree        | clean                                    |
 | Remote              | https://github.com/addaix/aw             |
 
@@ -4022,9 +4054,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | addaix/aw                                                                     |
-| Run          | 51401371238                                                                   |
+| Run          | 51890230041                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | d01211fad9e1bd4ba4c10d65ca0b6a2b5e1ea2b6 (in the history of the built commit) |
+| Event commit | 155427876b7d10d4de71ad01bafbde088fc8b9c6 (in the history of the built commit) |
 
 ## Tools
 
@@ -4049,13 +4081,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.1.15, the same as the documented version.
+Latest release: 0.1.16, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/aw && cd aw
-git checkout 6206789636d22b6a108091235a03804c4f1c25a2
+git checkout 2fdbfc1bae8595368c7431f95230838b36bfe2ad
 pip install "epythet==0.2.32"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

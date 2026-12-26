@@ -354,7 +354,7 @@ pip<span class="w"> </span>install<span class="w"> </span><span class="s1">'aw[l
 <li><p><strong>AgenticStep Protocol</strong>: Build modular agents that follow a consistent interface</p></li>
 <li><p><strong>ReAct Pattern</strong>: Reason-Act-Observe loops with automatic retry logic</p></li>
 <li><p><strong>Three Validation Flavors</strong>: Schema-based, info-dict based, and functional validation</p></li>
-<li><p><strong>Code Execution</strong>: Safe defaults with extensibility for robust backends (LangChain, DSPy)</p></li>
+<li><p><strong>Code Execution</strong>: In this process by default (not isolated), or through an <code class="docutils literal notranslate"><span class="pre">executor</span></code> you pass</p></li>
 <li><p><strong>Loading Agent</strong>: Automatically loads data from various sources into pandas DataFrames</p></li>
 <li><p><strong>Preparation Agent</strong>: Transforms data to meet target requirements</p></li>
 <li><p><strong>Cosmograph Support</strong>: Specialized validators for cosmograph visualization</p></li>
@@ -459,15 +459,15 @@ pip<span class="w"> </span>install<span class="w"> </span><span class="s1">'aw[l
 <h3>Tools<a class="headerlink" href="#tools" title="Link to this heading">¶</a></h3>
 <section id="codeinterpretertool">
 <h4>CodeInterpreterTool<a class="headerlink" href="#codeinterpretertool" title="Link to this heading">¶</a></h4>
-<p>Safe code execution with extensibility:</p>
+<p>Code execution, in this process unless you pass an <code class="docutils literal notranslate"><span class="pre">executor</span></code>. The default is a convenience, not isolation: for code you do not trust, pass an <code class="docutils literal notranslate"><span class="pre">executor</span></code> that runs it elsewhere. <code class="docutils literal notranslate"><span class="pre">SafeCodeInterpreter</span></code> also refuses to import <code class="docutils literal notranslate"><span class="pre">os</span></code>, <code class="docutils literal notranslate"><span class="pre">sys</span></code>, <code class="docutils literal notranslate"><span class="pre">subprocess</span></code>, <code class="docutils literal notranslate"><span class="pre">socket</span></code> and <code class="docutils literal notranslate"><span class="pre">urllib</span></code>; it is not a sandbox either.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">aw</span><span class="w"> </span><span class="kn">import</span> <span class="n">CodeInterpreterTool</span>
 
-<span class="c1"># Default (safe exec)</span>
+<span class="c1"># Default: exec() with a short list of builtins</span>
 <span class="n">tool</span> <span class="o">=</span> <span class="n">CodeInterpreterTool</span><span class="p">()</span>
 <span class="n">result</span> <span class="o">=</span> <span class="n">tool</span><span class="p">(</span><span class="s2">"x = 5; y = x * 2; print(y)"</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">output</span><span class="p">)</span>  <span class="c1"># "10"</span>
 
-<span class="c1"># With LangChain backend</span>
+<span class="c1"># With LangChain's REPL (which does not isolate the code either)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">aw</span><span class="w"> </span><span class="kn">import</span> <span class="n">create_langchain_executor</span>
 
 <span class="n">tool</span> <span class="o">=</span> <span class="n">CodeInterpreterTool</span><span class="p">(</span><span class="n">executor</span><span class="o">=</span><span class="n">create_langchain_executor</span><span class="p">())</span>
@@ -670,7 +670,7 @@ pip<span class="w"> </span>install<span class="w"> </span><span class="s1">'aw[l
 </section>
 </section>
 
-<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-23 18:04 UTC from <a href="https://github.com/addaix/aw/commit/6206789636d22b6a108091235a03804c4f1c25a2">6206789</a> (main) · aw 0.1.15 · <a href="about-this-build.html">about this build</a></p>
+<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-26 03:29 UTC from <a href="https://github.com/addaix/aw/commit/2fdbfc1bae8595368c7431f95230838b36bfe2ad">2fdbfc1</a> (main) · aw 0.1.16 · <a href="about-this-build.html">about this build</a></p>
         </article>
       </div>
       <footer>
@@ -763,7 +763,7 @@ pip<span class="w"> </span>install<span class="w"> </span><span class="s1">'aw[l
       
     </aside>
   </div>
-</div><script src="_static/documentation_options.js?v=5bbfd6f0"></script>
+</div><script src="_static/documentation_options.js?v=7b0e4c1b"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/scripts/furo.js?v=46bd48cc"></script>

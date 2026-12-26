@@ -255,8 +255,8 @@
           <h1>Source code for aw.tools</h1><div class="highlight"><pre>
 <span></span><span class="sd">"""Tools for executing code and other agent actions.</span>
 
-<span class="sd">Provides code execution capabilities with safe defaults and extensibility</span>
-<span class="sd">for robust backends like LangChain's CodeInterpreter.</span>
+<span class="sd">Runs code in this process by default; a backend that isolates it (a container, a</span>
+<span class="sd">service) is passed as an ``executor``.</span>
 <span class="sd">"""</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Callable</span>
@@ -305,10 +305,12 @@
 <div class="viewcode-block" id="CodeInterpreterTool">
 <a class="viewcode-back" href="../../_autosummary/aw.tools.html#aw.CodeInterpreterTool">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">CodeInterpreterTool</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Tool for executing Python code in a controlled environment.</span>
+<span class="w">    </span><span class="sd">"""Tool for executing Python code, by default with exec() in this process.</span>
 
-<span class="sd">    Provides a safe default implementation using exec() with limited namespace,</span>
-<span class="sd">    and allows injection of more robust backends.</span>
+<span class="sd">    The default gives the code a short list of builtins and some modules that are already</span>
+<span class="sd">    imported. That is a convenience, not isolation: the code can import what this process</span>
+<span class="sd">    can, and act with its rights. For code you do not trust, pass an ``executor`` that</span>
+<span class="sd">    runs it elsewhere.</span>
 
 <span class="sd">    Example:</span>
 <span class="sd">        &gt;&gt;&gt; tool = CodeInterpreterTool()</span>
@@ -328,7 +330,8 @@
 <span class="w">        </span><span class="sd">"""Initialize code interpreter.</span>
 
 <span class="sd">        Args:</span>
-<span class="sd">            allowed_modules: List of module names that can be imported</span>
+<span class="sd">            allowed_modules: Names of the modules the code finds already imported; it</span>
+<span class="sd">                can import others itself</span>
 <span class="sd">            global_context: Additional globals to make available</span>
 <span class="sd">            executor: Optional custom executor function for advanced backends</span>
 <span class="sd">        """</span>
@@ -395,7 +398,7 @@
             <span class="n">sys</span><span class="o">.</span><span class="n">stdout</span> <span class="o">=</span> <span class="n">old_stdout</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_build_safe_namespace</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Build a safe namespace with allowed modules."""</span>
+<span class="w">        </span><span class="sd">"""The builtins and the imported modules that the code starts with."""</span>
         <span class="n">namespace</span> <span class="o">=</span> <span class="p">{</span>
             <span class="s2">"__builtins__"</span><span class="p">:</span> <span class="p">{</span>
                 <span class="c1"># Include safe builtins</span>
@@ -474,21 +477,49 @@
     <span class="k">return</span> <span class="n">imports</span>
 
 
+<span class="c1">#: Modules that :class:`SafeCodeInterpreter` does not import for the code it runs.</span>
+<span class="n">_REFUSED_MODULES</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">({</span><span class="s2">"os"</span><span class="p">,</span> <span class="s2">"sys"</span><span class="p">,</span> <span class="s2">"subprocess"</span><span class="p">,</span> <span class="s2">"socket"</span><span class="p">,</span> <span class="s2">"urllib"</span><span class="p">})</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_import_unless_refused</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="nb">globals</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="nb">locals</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">fromlist</span><span class="o">=</span><span class="p">(),</span> <span class="n">level</span><span class="o">=</span><span class="mi">0</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""``__import__`` that raises ``ImportError`` for :data:`_REFUSED_MODULES`."""</span>
+    <span class="k">if</span> <span class="n">level</span> <span class="o">==</span> <span class="mi">0</span> <span class="ow">and</span> <span class="n">name</span><span class="o">.</span><span class="n">partition</span><span class="p">(</span><span class="s2">"."</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span> <span class="ow">in</span> <span class="n">_REFUSED_MODULES</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ImportError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"SafeCodeInterpreter does not import </span><span class="si">{</span><span class="n">name</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="nb">__import__</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="nb">globals</span><span class="p">,</span> <span class="nb">locals</span><span class="p">,</span> <span class="n">fromlist</span><span class="p">,</span> <span class="n">level</span><span class="p">)</span>
+
+
 <div class="viewcode-block" id="SafeCodeInterpreter">
 <a class="viewcode-back" href="../../_autosummary/aw.tools.html#aw.SafeCodeInterpreter">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">SafeCodeInterpreter</span><span class="p">(</span><span class="n">CodeInterpreterTool</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""Extra-safe code interpreter with restricted operations.</span>
+<span class="w">    </span><span class="sd">"""Code interpreter that refuses to import a few modules, against mistakes.</span>
 
-<span class="sd">    Disallows file I/O, network access, and other potentially dangerous operations.</span>
+<span class="sd">    An import of ``os``, ``sys``, ``subprocess``, ``socket`` or ``urllib`` in the code</span>
+<span class="sd">    fails, and so does the little that compiled functions import on its behalf (some</span>
+<span class="sd">    unpickling, numpy's ``tofile``). Beyond the short list of builtins, which has no</span>
+<span class="sd">    ``open``, that is all it refuses: other modules are imported, and they can read files</span>
+<span class="sd">    or reach the network. It is not a sandbox. For code you do not trust, pass an</span>
+<span class="sd">    ``executor`` that runs it elsewhere (with an ``executor``, what is refused is up to</span>
+<span class="sd">    that executor).</span>
+
+<span class="sd">    &gt;&gt;&gt; interpreter = SafeCodeInterpreter()</span>
+<span class="sd">    &gt;&gt;&gt; interpreter("import math; print(math.floor(2.5))").output.strip()</span>
+<span class="sd">    '2'</span>
+<span class="sd">    &gt;&gt;&gt; interpreter("import subprocess").error</span>
+<span class="sd">    "SafeCodeInterpreter does not import 'subprocess'"</span>
 <span class="sd">    """</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
         <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
-        <span class="c1"># Remove potentially dangerous modules</span>
-        <span class="n">dangerous_modules</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"os"</span><span class="p">,</span> <span class="s2">"sys"</span><span class="p">,</span> <span class="s2">"subprocess"</span><span class="p">,</span> <span class="s2">"socket"</span><span class="p">,</span> <span class="s2">"urllib"</span><span class="p">}</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">allowed_modules</span> <span class="o">=</span> <span class="p">[</span>
-            <span class="n">m</span> <span class="k">for</span> <span class="n">m</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">allowed_modules</span> <span class="k">if</span> <span class="n">m</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">dangerous_modules</span>
-        <span class="p">]</span></div>
+            <span class="n">name</span>
+            <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">allowed_modules</span>
+            <span class="k">if</span> <span class="n">name</span><span class="o">.</span><span class="n">partition</span><span class="p">(</span><span class="s2">"."</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">_REFUSED_MODULES</span>
+        <span class="p">]</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_build_safe_namespace</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+        <span class="n">namespace</span> <span class="o">=</span> <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">_build_safe_namespace</span><span class="p">()</span>
+        <span class="n">namespace</span><span class="p">[</span><span class="s2">"__builtins__"</span><span class="p">][</span><span class="s2">"__import__"</span><span class="p">]</span> <span class="o">=</span> <span class="n">_import_unless_refused</span>
+        <span class="k">return</span> <span class="n">namespace</span></div>
 
 
 
@@ -582,7 +613,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=5bbfd6f0"></script>
+</div><script src="../../_static/documentation_options.js?v=7b0e4c1b"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

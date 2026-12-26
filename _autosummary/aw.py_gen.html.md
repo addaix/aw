@@ -4,14 +4,14 @@ Function makeing and calling
 
 ### Functions
 
-| [`extract_function_from_code`](#aw.py_gen.extract_function_from_code)(code_str)              | Safely extract a function from a code string.                     |
-|----------------------------------------------------------------------------------------------------|-------------------------------------------------------------------|
-| [`make_code_generator`](#aw.py_gen.make_code_generator)([template, code_schema, ...]) | Create a code generation function from a template and schema.     |
-| [`task_to_function`](#aw.py_gen.task_to_function)(task[, output_schema, ...])      | End-to-end: Convert a task description to an executable function. |
+| [`extract_function_from_code`](#aw.py_gen.extract_function_from_code)(code_str)              | Extract a function from a code string, by running it in this process.   |
+|----------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------|
+| [`make_code_generator`](#aw.py_gen.make_code_generator)([template, code_schema, ...]) | Create a code generation function from a template and schema.           |
+| [`task_to_function`](#aw.py_gen.task_to_function)(task[, output_schema, ...])      | End-to-end: Convert a task description to an executable function.       |
 
 ### aw.py_gen.extract_function_from_code(code_str)
 
-Safely extract a function from a code string.
+Extract a function from a code string, by running it in this process.
 
 * **Parameters:**
   **code_str** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – String containing a Python function definition

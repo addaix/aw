@@ -10,7 +10,7 @@ Key Features:
 - AgenticStep protocol for building modular agents
 - ReAct pattern (Reason-Act-Observe) with retry logic
 - Three validation flavors: schema, info-dict, and functional
-- Code execution with safe defaults and extensibility
+- Code execution, in this process by default or through an `executor` you pass
 - Loading and Preparation agents for data workflows
 - Cosmograph-specific validators and utilities
 - Orchestration for chaining multiple steps
@@ -82,24 +82,24 @@ Architecture:
 
 ### Classes
 
-| [`AgenticStep`](#aw.AgenticStep)(\*args, \*\*kwargs)                   | Protocol defining the interface for any agentic step in a workflow.   |
-|----------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------|
-| [`Validator`](#aw.Validator)(\*args, \*\*kwargs)                     | Protocol for validation functions.                                    |
-| [`Tool`](#aw.Tool)(\*args, \*\*kwargs)                          | Protocol for tools that agents can use.                               |
-| [`StepConfig`](#aw.StepConfig)([llm, validator, tools, ...])          | Configuration for an AgenticStep.                                     |
-| [`GlobalConfig`](#aw.GlobalConfig)([llm, max_retries, human_in_loop])   | Global configuration with cascading defaults.                         |
-| [`Context`](#aw.Context)([initial_data])                           | Context for sharing state and artifacts between agentic steps.        |
-| [`CodeInterpreterTool`](#aw.CodeInterpreterTool)([allowed_modules, ...])       | Tool for executing Python code in a controlled environment.           |
-| [`SafeCodeInterpreter`](#aw.SafeCodeInterpreter)(\*\*kwargs)                   | Extra-safe code interpreter with restricted operations.               |
-| [`ExecutionResult`](#aw.ExecutionResult)(success[, output, error, ...])    | Result of code execution.                                             |
-| [`FileSamplerTool`](#aw.FileSamplerTool)([sample_size])                    | Tool to sample and analyze file metadata and content.                 |
-| [`LoadingAgent`](#aw.LoadingAgent)([config])                            | Agent that loads data from various sources into pandas DataFrames.    |
-| [`PreparationAgent`](#aw.PreparationAgent)([config, target, ...])           | Agent that prepares data to meet target requirements.                 |
-| [`AgenticWorkflow`](#aw.AgenticWorkflow)([context])                        | Orchestrates a chain of agentic steps.                                |
-| [`InteractiveWorkflow`](#aw.InteractiveWorkflow)([context])                    | Workflow with human-in-the-loop capabilities.                         |
-| [`AgentSpec`](#aw.AgentSpec)(name[, description, instructions, ...]) | Normalized, format-agnostic description of an aw agent.               |
-| [`ToolSpec`](#aw.ToolSpec)(name[, description, parameters, source]) | Normalized description of a tool.                                     |
-| [`ValidatorSpec`](#aw.ValidatorSpec)(name[, description, checks])        | Normalized description of a validator.                                |
+| [`AgenticStep`](#aw.AgenticStep)(\*args, \*\*kwargs)                   | Protocol defining the interface for any agentic step in a workflow.      |
+|----------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------|
+| [`Validator`](#aw.Validator)(\*args, \*\*kwargs)                     | Protocol for validation functions.                                       |
+| [`Tool`](#aw.Tool)(\*args, \*\*kwargs)                          | Protocol for tools that agents can use.                                  |
+| [`StepConfig`](#aw.StepConfig)([llm, validator, tools, ...])          | Configuration for an AgenticStep.                                        |
+| [`GlobalConfig`](#aw.GlobalConfig)([llm, max_retries, human_in_loop])   | Global configuration with cascading defaults.                            |
+| [`Context`](#aw.Context)([initial_data])                           | Context for sharing state and artifacts between agentic steps.           |
+| [`CodeInterpreterTool`](#aw.CodeInterpreterTool)([allowed_modules, ...])       | Tool for executing Python code, by default with exec() in this process.  |
+| [`SafeCodeInterpreter`](#aw.SafeCodeInterpreter)(\*\*kwargs)                   | Code interpreter that refuses to import a few modules, against mistakes. |
+| [`ExecutionResult`](#aw.ExecutionResult)(success[, output, error, ...])    | Result of code execution.                                                |
+| [`FileSamplerTool`](#aw.FileSamplerTool)([sample_size])                    | Tool to sample and analyze file metadata and content.                    |
+| [`LoadingAgent`](#aw.LoadingAgent)([config])                            | Agent that loads data from various sources into pandas DataFrames.       |
+| [`PreparationAgent`](#aw.PreparationAgent)([config, target, ...])           | Agent that prepares data to meet target requirements.                    |
+| [`AgenticWorkflow`](#aw.AgenticWorkflow)([context])                        | Orchestrates a chain of agentic steps.                                   |
+| [`InteractiveWorkflow`](#aw.InteractiveWorkflow)([context])                    | Workflow with human-in-the-loop capabilities.                            |
+| [`AgentSpec`](#aw.AgentSpec)(name[, description, instructions, ...]) | Normalized, format-agnostic description of an aw agent.                  |
+| [`ToolSpec`](#aw.ToolSpec)(name[, description, parameters, source]) | Normalized description of a tool.                                        |
+| [`ValidatorSpec`](#aw.ValidatorSpec)(name[, description, checks])        | Normalized description of a validator.                                   |
 
 ### *class* aw.AgentSpec(name, description='', instructions='', tools=list(), validators=list(), model='', max_retries=3, human_in_loop=False, source_class='', extra=dict())
 
@@ -212,10 +212,12 @@ Run workflow up to a specific step.
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
-Tool for executing Python code in a controlled environment.
+Tool for executing Python code, by default with exec() in this process.
 
-Provides a safe default implementation using exec() with limited namespace,
-and allows injection of more robust backends.
+The default gives the code a short list of builtins and some modules that are already
+imported. That is a convenience, not isolation: the code can import what this process
+can, and act with its rights. For code you do not trust, pass an `executor` that
+runs it elsewhere.
 
 ### Example
 
@@ -444,9 +446,23 @@ Execute preparation agent to transform data.
 
 Bases: [`CodeInterpreterTool`](aw.tools.html.md#aw.tools.CodeInterpreterTool)
 
-Extra-safe code interpreter with restricted operations.
+Code interpreter that refuses to import a few modules, against mistakes.
 
-Disallows file I/O, network access, and other potentially dangerous operations.
+An import of `os`, `sys`, `subprocess`, `socket` or `urllib` in the code
+fails, and so does the little that compiled functions import on its behalf (some
+unpickling, numpy’s `tofile`). Beyond the short list of builtins, which has no
+`open`, that is all it refuses: other modules are imported, and they can read files
+or reach the network. It is not a sandbox. For code you do not trust, pass an
+`executor` that runs it elsewhere (with an `executor`, what is refused is up to
+that executor).
+
+```pycon
+>>> interpreter = SafeCodeInterpreter()
+>>> interpreter("import math; print(math.floor(2.5))").output.strip()
+'2'
+>>> interpreter("import subprocess").error
+"SafeCodeInterpreter does not import 'subprocess'"
+```
 
 ### *class* aw.StepConfig(llm='gpt-4', validator=None, tools=list(), max_retries=3, human_in_loop=False)
 

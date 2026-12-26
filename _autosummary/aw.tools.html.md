@@ -2,8 +2,8 @@
 
 Tools for executing code and other agent actions.
 
-Provides code execution capabilities with safe defaults and extensibility
-for robust backends like LangChain’s CodeInterpreter.
+Runs code in this process by default; a backend that isolates it (a container, a
+service) is passed as an `executor`.
 
 ### Functions
 
@@ -13,19 +13,21 @@ for robust backends like LangChain’s CodeInterpreter.
 
 ### Classes
 
-| [`CodeInterpreterTool`](#aw.tools.CodeInterpreterTool)([allowed_modules, ...])    | Tool for executing Python code in a controlled environment.   |
-|-------------------------------------------------------------------------------------------------|---------------------------------------------------------------|
-| [`ExecutionResult`](#aw.tools.ExecutionResult)(success[, output, error, ...]) | Result of code execution.                                     |
-| [`SafeCodeInterpreter`](#aw.tools.SafeCodeInterpreter)(\*\*kwargs)                | Extra-safe code interpreter with restricted operations.       |
+| [`CodeInterpreterTool`](#aw.tools.CodeInterpreterTool)([allowed_modules, ...])    | Tool for executing Python code, by default with exec() in this process.   |
+|-------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------|
+| [`ExecutionResult`](#aw.tools.ExecutionResult)(success[, output, error, ...]) | Result of code execution.                                                 |
+| [`SafeCodeInterpreter`](#aw.tools.SafeCodeInterpreter)(\*\*kwargs)                | Code interpreter that refuses to import a few modules, against mistakes.  |
 
 ### *class* aw.tools.CodeInterpreterTool(allowed_modules=None, global_context=None, executor=None)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
-Tool for executing Python code in a controlled environment.
+Tool for executing Python code, by default with exec() in this process.
 
-Provides a safe default implementation using exec() with limited namespace,
-and allows injection of more robust backends.
+The default gives the code a short list of builtins and some modules that are already
+imported. That is a convenience, not isolation: the code can import what this process
+can, and act with its rights. For code you do not trust, pass an `executor` that
+runs it elsewhere.
 
 ### Example
 
@@ -72,9 +74,23 @@ Local variables after execution
 
 Bases: [`CodeInterpreterTool`](#aw.tools.CodeInterpreterTool)
 
-Extra-safe code interpreter with restricted operations.
+Code interpreter that refuses to import a few modules, against mistakes.
 
-Disallows file I/O, network access, and other potentially dangerous operations.
+An import of `os`, `sys`, `subprocess`, `socket` or `urllib` in the code
+fails, and so does the little that compiled functions import on its behalf (some
+unpickling, numpy’s `tofile`). Beyond the short list of builtins, which has no
+`open`, that is all it refuses: other modules are imported, and they can read files
+or reach the network. It is not a sandbox. For code you do not trust, pass an
+`executor` that runs it elsewhere (with an `executor`, what is refused is up to
+that executor).
+
+```pycon
+>>> interpreter = SafeCodeInterpreter()
+>>> interpreter("import math; print(math.floor(2.5))").output.strip()
+'2'
+>>> interpreter("import subprocess").error
+"SafeCodeInterpreter does not import 'subprocess'"
+```
 
 ### aw.tools.create_dspy_executor()
 
