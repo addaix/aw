@@ -42,6 +42,8 @@ def test_the_forms_of_import_keep_their_meaning():
     package = {"__package__": "aw", "__name__": "aw"}
     result = SafeCodeInterpreter(global_context=package)("from .tools import ExecutionResult")
     assert result.locals["ExecutionResult"] is ExecutionResult
+    result = SafeCodeInterpreter(global_context=package)("from .os import x")
+    assert result.error == "No module named 'aw.os'"
 
 
 def test_the_plain_interpreter_imports_them():

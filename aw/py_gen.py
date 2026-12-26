@@ -216,7 +216,7 @@ DETAILED_CODE_DEFINITION_SCHEMA = {
 
 def extract_function_from_code(code_str: str) -> callable:
     """
-    Safely extract a function from a code string.
+    Extract a function from a code string, by running it in this process.
 
     Args:
         code_str: String containing a Python function definition
@@ -233,7 +233,7 @@ def extract_function_from_code(code_str: str) -> callable:
         >>> func(2, 3)
         5
     """
-    # Create isolated namespace
+    # Create a fresh namespace
     namespace = {}
 
     try:

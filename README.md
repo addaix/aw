@@ -89,7 +89,7 @@ else:
 - **AgenticStep Protocol**: Build modular agents that follow a consistent interface
 - **ReAct Pattern**: Reason-Act-Observe loops with automatic retry logic
 - **Three Validation Flavors**: Schema-based, info-dict based, and functional validation
-- **Code Execution**: In this process by default (not isolated), or through an `executor` you pass (LangChain, DSPy)
+- **Code Execution**: In this process by default (not isolated), or through an `executor` you pass
 - **Loading Agent**: Automatically loads data from various sources into pandas DataFrames
 - **Preparation Agent**: Transforms data to meet target requirements
 - **Cosmograph Support**: Specialized validators for cosmograph visualization
@@ -202,7 +202,7 @@ tool = CodeInterpreterTool()
 result = tool("x = 5; y = x * 2; print(y)")
 print(result.output)  # "10"
 
-# With LangChain backend
+# With LangChain's REPL (which does not isolate the code either)
 from aw import create_langchain_executor
 
 tool = CodeInterpreterTool(executor=create_langchain_executor())
