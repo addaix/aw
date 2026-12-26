@@ -89,7 +89,7 @@ else:
 - **AgenticStep Protocol**: Build modular agents that follow a consistent interface
 - **ReAct Pattern**: Reason-Act-Observe loops with automatic retry logic
 - **Three Validation Flavors**: Schema-based, info-dict based, and functional validation
-- **Code Execution**: Safe defaults with extensibility for robust backends (LangChain, DSPy)
+- **Code Execution**: In this process by default (not isolated), or through an `executor` you pass (LangChain, DSPy)
 - **Loading Agent**: Automatically loads data from various sources into pandas DataFrames
 - **Preparation Agent**: Transforms data to meet target requirements
 - **Cosmograph Support**: Specialized validators for cosmograph visualization
@@ -192,7 +192,7 @@ step_config = StepConfig(
 
 #### CodeInterpreterTool
 
-Code execution, in this process unless you pass an `executor`. The default is a convenience, not isolation: for code you do not trust, pass an `executor` that runs it elsewhere. `SafeCodeInterpreter` also refuses to import `os`, `sys`, `subprocess`, `socket` and `urllib`, and nothing more.
+Code execution, in this process unless you pass an `executor`. The default is a convenience, not isolation: for code you do not trust, pass an `executor` that runs it elsewhere. `SafeCodeInterpreter` also refuses to import `os`, `sys`, `subprocess`, `socket` and `urllib`; it is not a sandbox either.
 
 ```python
 from aw import CodeInterpreterTool

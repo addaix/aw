@@ -222,7 +222,7 @@ _REFUSED_MODULES = frozenset({"os", "sys", "subprocess", "socket", "urllib"})
 
 def _import_unless_refused(name, globals=None, locals=None, fromlist=(), level=0):
     """``__import__`` that raises ``ImportError`` for :data:`_REFUSED_MODULES`."""
-    if name.partition(".")[0] in _REFUSED_MODULES:
+    if level == 0 and name.partition(".")[0] in _REFUSED_MODULES:
         raise ImportError(f"SafeCodeInterpreter does not import {name!r}")
     return __import__(name, globals, locals, fromlist, level)
 
@@ -231,10 +231,12 @@ class SafeCodeInterpreter(CodeInterpreterTool):
     """Code interpreter that refuses to import a few modules, against mistakes.
 
     An import of ``os``, ``sys``, ``subprocess``, ``socket`` or ``urllib`` in the code
-    fails, and there is no ``open``. That is all it refuses: other modules are imported,
-    and they can read files or reach the network. It is not a sandbox. For code you do
-    not trust, pass an ``executor`` that runs it elsewhere (with an ``executor``, what is
-    refused is up to that executor).
+    fails, and so does the little that compiled functions import on its behalf (some
+    unpickling, numpy's ``tofile``). Beyond the short list of builtins, which has no
+    ``open``, that is all it refuses: other modules are imported, and they can read files
+    or reach the network. It is not a sandbox. For code you do not trust, pass an
+    ``executor`` that runs it elsewhere (with an ``executor``, what is refused is up to
+    that executor).
 
     >>> interpreter = SafeCodeInterpreter()
     >>> interpreter("import math; print(math.floor(2.5))").output.strip()

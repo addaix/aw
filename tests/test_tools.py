@@ -35,6 +35,15 @@ def test_other_modules_are_imported_with_all_they_import_themselves():
     assert {"tempfile", "Counter"} <= set(result.locals)
 
 
+def test_the_forms_of_import_keep_their_meaning():
+    result = SafeCodeInterpreter()("from xml.dom import minidom\nimport xml.dom")
+    assert result.locals["minidom"].__name__ == "xml.dom.minidom"
+    assert result.locals["xml"].__name__ == "xml"
+    package = {"__package__": "aw", "__name__": "aw"}
+    result = SafeCodeInterpreter(global_context=package)("from .tools import ExecutionResult")
+    assert result.locals["ExecutionResult"] is ExecutionResult
+
+
 def test_the_plain_interpreter_imports_them():
     assert CodeInterpreterTool()("import os").success
 

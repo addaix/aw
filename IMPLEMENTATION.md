@@ -107,7 +107,7 @@ Each agent follows: Reason → Act → Observe → Validate → Repeat/Finish
 
 ### 4. Code Execution
 
-Safe defaults with exec(), extensible to LangChain/DSPy
+exec() in this process by default (not isolated), extensible to LangChain/DSPy
 
 ### 5. Orchestration
 
@@ -139,7 +139,7 @@ cosmo(df, **params)
 1. **Abstraction over Implementation**: Can use simple strings or inject custom functions
 2. **Functional Validation**: Validates by trying the actual purpose (not just structure)
 3. **Context as Mapping**: Follows Python's ABC patterns
-4. **Extensible Tools**: Safe defaults, robust backends available
+4. **Extensible Tools**: A simple default, other backends through an `executor`
 5. **Modular Agents**: Each agent is independent, can be used alone or in workflows
 6. **Rich Metadata**: Every step records attempts, errors, validations
 
