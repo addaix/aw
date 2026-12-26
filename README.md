@@ -192,12 +192,12 @@ step_config = StepConfig(
 
 #### CodeInterpreterTool
 
-Safe code execution with extensibility:
+Code execution, in this process unless you pass an `executor`. The default is a convenience, not isolation: for code you do not trust, pass an `executor` that runs it elsewhere. `SafeCodeInterpreter` also refuses to import `os`, `sys`, `subprocess`, `socket` and `urllib`, and nothing more.
 
 ```python
 from aw import CodeInterpreterTool
 
-# Default (safe exec)
+# Default: exec() with a short list of builtins
 tool = CodeInterpreterTool()
 result = tool("x = 5; y = x * 2; print(y)")
 print(result.output)  # "10"

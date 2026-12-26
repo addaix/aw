@@ -22,10 +22,10 @@ I've implemented a comprehensive AI agent package for data preparation called `a
    - Common building blocks (is_type, is_not_empty, has_attributes)
 
 3. **`aw/tools.py`** - Code execution and tools
-   - `CodeInterpreterTool` with safe exec() default
+   - `CodeInterpreterTool`: exec() in this process by default, not isolated
    - Extensibility for LangChain and DSPy backends
    - `ExecutionResult` dataclass for structured results
-   - Safe namespace with allowed modules
+   - A namespace with a short list of builtins and some modules already imported
 
 4. **`aw/utils.py`** - Helper utilities
    - `FileSamplerTool` for analyzing files before loading
